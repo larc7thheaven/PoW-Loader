@@ -77,7 +77,7 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
         private static readonly Regex NameTitleOrder =
             new Regex(@"\{(name_\d)\}\{((?:friend|address)_\d|junior|senior)\}");
 
-        private static string NormalizeTranslation(string text)
+        internal static string NormalizeTranslation(string text)
         {
             //HTML entities returned by the translators
             text = text.Replace(@"&#39;", @"'");

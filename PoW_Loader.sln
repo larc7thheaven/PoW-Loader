@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PathOfWuxiaEndingEnglish", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoW_DevTools", "PoW_DevTools\PoW_DevTools.csproj", "{76E009FC-B9A1-4C72-A047-5D5102859C99}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoW_Tests", "PoW_Tests\PoW_Tests.csproj", "{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -107,6 +109,18 @@ Global
 		{76E009FC-B9A1-4C72-A047-5D5102859C99}.Release|x64.Build.0 = Release|Any CPU
 		{76E009FC-B9A1-4C72-A047-5D5102859C99}.Release|x86.ActiveCfg = Release|Any CPU
 		{76E009FC-B9A1-4C72-A047-5D5102859C99}.Release|x86.Build.0 = Release|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Debug|x64.Build.0 = Debug|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Debug|x86.Build.0 = Debug|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Release|x64.ActiveCfg = Release|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Release|x64.Build.0 = Release|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Release|x86.ActiveCfg = Release|Any CPU
+		{CD82BD32-C3D9-44BD-8140-369A2D3DFE2A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

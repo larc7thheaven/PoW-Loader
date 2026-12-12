@@ -102,9 +102,13 @@ namespace PoW_Tool_SheetUtilities.Handler
         //"B6D7A8" -> Color. Divides by 255.0f on purpose: 0xB6 / 255 is integer division and collapses to 0
         public static Color FromHex(string hex)
         {
-            if (hex.StartsWith("#"))
+            if (hex != null && hex.StartsWith("#"))
             {
                 hex = hex.Substring(1);
+            }
+            if (hex == null || hex.Length != 6)
+            {
+                throw new FormatException("Expected a colour as RRGGBB, got \"" + hex + "\"");
             }
 
             return new Color()
@@ -167,7 +171,8 @@ namespace PoW_Tool_SheetUtilities.Handler
 
         internal static string CellAt(IList<object> row, int columnIndex)
         {
-            return columnIndex < row.Count ? (string)row[columnIndex] : "";
+            //The API can hand out numbers (or null) as well as strings, a cast would throw for those
+            return columnIndex < row.Count ? row[columnIndex]?.ToString() ?? "" : "";
         }
 
         public void ParseSheetData(IList<object> row, ref int columnIndex)
@@ -398,6 +403,10 @@ namespace PoW_Tool_SheetUtilities.Handler
             if (Definition.VariableType != AssetVariableType.Translate)
                 return true;
 
+            //The API leaves out trailing empty cells, so a short row has no translation here
+            if (start >= rowRaw.Length)
+                return false;
+
             Color colorOfEntry = rowRaw[start].Color;
             foreach (var color in acceptableColors)
             {
@@ -413,7 +422,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             int start = columnIndex;
             columnIndex += ColumnCount();
 
-            if (Definition.VariableType != AssetVariableType.Translate)
+            if (Definition.VariableType != AssetVariableType.Translate || start >= rowRaw.Length)
                 return;
 
             Color colorOfEntry = rowRaw[start].Color;
