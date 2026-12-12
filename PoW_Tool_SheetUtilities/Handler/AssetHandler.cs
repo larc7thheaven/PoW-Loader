@@ -165,7 +165,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             return ColumnCount(Definition.VariableType);
         }
 
-        private static string CellAt(IList<object> row, int columnIndex)
+        internal static string CellAt(IList<object> row, int columnIndex)
         {
             return columnIndex < row.Count ? (string)row[columnIndex] : "";
         }
@@ -481,7 +481,11 @@ namespace PoW_Tool_SheetUtilities.Handler
                 Variables[i].SetNewOriginal(row[columnIndex++]);
         }
 
-        public List<Request> GetUpdateRequests(ITranslationSource translations)
+        /// <summary>
+        /// Compares the values set by PopulateByGameAssetRow with the sheet, machine translates new or changed
+        /// texts (updating this entry's translations) and returns the Sheets requests that write the changes.
+        /// </summary>
+        public List<Request> TranslateAndBuildUpdateRequests(ITranslationSource translations)
         {
             List<Request> requests = new List<Request>();
             if (Row >= 1)
@@ -640,9 +644,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             string outFilePath = outRootPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + OutputExtension;
             Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
+            IList<IList<object>> values = FetchSheetValues();
 
             //Clearing Asset File
             string outDirectory = Path.GetDirectoryName(outFilePath);
@@ -676,9 +678,7 @@ namespace PoW_Tool_SheetUtilities.Handler
 	        string outFilePath = outPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".csv";
 	        Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
 
-	        SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-	        ValueRange response = request.Execute();
-	        List<IList<object>> values = (List<IList<object>>)response.Values;
+	        IList<IList<object>> values = FetchSheetValues();
 
 	        SpreadsheetsResource.GetRequest request2 = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Get(SheetId);
 	        request2.Ranges = SheetRange;
@@ -734,7 +734,8 @@ namespace PoW_Tool_SheetUtilities.Handler
 	        }
         }
 
-        public void HandleUpdateRequests(List<Request> updateRequests)
+        //Sends the queued requests as one Sheets batch update and empties the list
+        public void SendUpdateRequests(List<Request> updateRequests)
         {
             if (updateRequests.Count > 0)
             {
@@ -748,102 +749,183 @@ namespace PoW_Tool_SheetUtilities.Handler
             }
         }
 
-        public virtual void UpdateSheetFromGameFile(string inputFolder)
+        //The rows of SheetRange, or an empty list when the sheet has none (the API returns null then)
+        protected IList<IList<object>> FetchSheetValues()
         {
-            string gameFilePath = inputFolder + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".bytes";
-            //Getting all current entries
-            Dictionary<string, AssetEntry> entries = new Dictionary<string, AssetEntry>();
+            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
+            return request.Execute().Values ?? new List<IList<object>>();
+        }
 
+        //Reads the sheet into entries keyed by keyOf(row) and records their translations as known translations.
+        //Entry.Row is the 1 based index below the header row.
+        protected Dictionary<string, TEntry> LoadSheetEntries<TEntry>(Func<TEntry> createEntry, Func<IList<object>, string> keyOf) where TEntry : AssetEntry
+        {
             Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
-
-            int rowC = 1;
-            if (values != null && values.Count > 0)
+            Dictionary<string, TEntry> entries = new Dictionary<string, TEntry>();
+            int sheetRow = 1;
+            foreach (IList<object> row in FetchSheetValues())
             {
-                foreach (var row in values)
-                {
-                    AssetEntry ae = new AssetEntry(VariableDefinitions);
-                    ae.PopulateBySheetRow(row);
-                    ae.Row = rowC;
-                    string index = (string)row[0];
-                    if (entries.ContainsKey(index))
-                    {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("Detected multiple entries with key " + index + "! Using last one...");
-                        Console.ForegroundColor = ConsoleColor.White;
-                    }
-                    entries[index] = ae;
-                    ae.PopulateKnownTranslations();
-                    rowC++;
-                }
-            }
+                TEntry entry = createEntry();
+                entry.PopulateBySheetRow(row);
+                entry.Row = sheetRow++;
 
-            var updateRequests = new List<Request>();
-            Console.WriteLine("Comparing with games version and calculating updates...");
-            //Parse every line in the game asset file
-            string[] lines = File.ReadAllLines(gameFilePath);
-
-            //Testing row count
-            if (lines.Length > 0)
-            {
-                string line = lines[0];
-                string[] data = line.Split('\t');
-                if (data.Length != VariableDefinitions.Count)
-                {
-                    //Comparing anyway would write values into the wrong columns of the sheet
-                    throw new InvalidDataException(AssetName + " changed format: the game file has " + data.Length + " columns, the sheet definition " + VariableDefinitions.Count);
-                }
-            }
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string line = lines[i];
-                Console.Title = "[" + AssetName + "] Processing " + i + "/" + lines.Length;
-                //Splitting
-                string[] data = line.Split('\t');
-                AssetEntry entry;
-                if (entries.ContainsKey(data[0]))
-                {
-                    //Compare and update
-                    entry = entries[data[0]];
-                }
-                else
-                {
-                    //New entry
-                    entry = new AssetEntry(VariableDefinitions);
-                    entries[data[0]] = entry;
-                }
-
-                entry.PopulateByGameAssetRow(data);
-                List<Request> updateReqs = entry.GetUpdateRequests(MachineTranslator.TranslationManager.GetInstance());
-                foreach (Request req in updateReqs)
-                {
-                    updateRequests.Add(req);
-                }
-
-                if (updateRequests.Count >= 200)
-                {
-                    HandleUpdateRequests(updateRequests);
-                }
-            }
-
-            HandleUpdateRequests(updateRequests);
-
-            foreach (var aeE in entries)
-            {
-                AssetEntry ae = aeE.Value;
-                if (!ae.FoundInGameData)
+                string key = keyOf(row);
+                if (entries.ContainsKey(key))
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("Unreferenced Entry " + aeE.Key + " in Row " + (ae.Row + 1));
+                    Console.WriteLine("Detected multiple entries with key " + key + " in row " + (entry.Row + 1) + "! Using last one...");
+                    Console.ForegroundColor = ConsoleColor.White;
+                }
+                entries[key] = entry;
+                entry.PopulateKnownTranslations();
+            }
+
+            return entries;
+        }
+
+        //Feeds every game row into its sheet entry (creating new entries for new keys) and sends the resulting sheet
+        //updates in batches of batchSize. Machine translates new texts on the way.
+        protected void SendEntryUpdates<TEntry>(Dictionary<string, TEntry> entries, IEnumerable<(string Key, Action<TEntry> Populate)> gameRows, Func<TEntry> createEntry, int batchSize) where TEntry : AssetEntry
+        {
+            ITranslationSource translations = MachineTranslator.TranslationManager.GetInstance();
+            List<Request> updateRequests = new List<Request>();
+            foreach (var gameRow in gameRows)
+            {
+                if (!entries.TryGetValue(gameRow.Key, out TEntry entry))
+                {
+                    entry = createEntry();
+                    entries[gameRow.Key] = entry;
+                }
+
+                gameRow.Populate(entry);
+                updateRequests.AddRange(entry.TranslateAndBuildUpdateRequests(translations));
+
+                if (updateRequests.Count >= batchSize)
+                {
+                    SendUpdateRequests(updateRequests);
+                }
+            }
+
+            SendUpdateRequests(updateRequests);
+        }
+
+        protected static void ReportUnreferencedEntries<TEntry>(Dictionary<string, TEntry> entries) where TEntry : AssetEntry
+        {
+            foreach (var pair in entries)
+            {
+                if (!pair.Value.FoundInGameData)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("Unreferenced Entry " + pair.Key + " in Row " + (pair.Value.Row + 1));
                     Console.ForegroundColor = ConsoleColor.White;
                 }
             }
+        }
+
+        public virtual void UpdateSheetFromGameFile(string inputFolder)
+        {
+            string gameFilePath = inputFolder + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".bytes";
+            Dictionary<string, AssetEntry> entries = LoadSheetEntries(() => new AssetEntry(VariableDefinitions), row => AssetVariable.CellAt(row, 0));
+
+            Console.WriteLine("Comparing with games version and calculating updates...");
+            string[] lines = File.ReadAllLines(gameFilePath);
+            if (lines.Length > 0)
+            {
+                int columns = lines[0].Split('\t').Length;
+                if (columns != VariableDefinitions.Count)
+                {
+                    //Comparing anyway would write values into the wrong columns of the sheet
+                    throw new InvalidDataException(AssetName + " changed format: the game file has " + columns + " columns, the sheet definition " + VariableDefinitions.Count);
+                }
+            }
+
+            SendEntryUpdates(entries, GameFileRows(lines), () => new AssetEntry(VariableDefinitions), 200);
+            ReportUnreferencedEntries(entries);
 
             Console.WriteLine("Done!");
             Console.WriteLine("");
+        }
+
+        //One row per tab separated line of the game asset file, keyed by its first column
+        private IEnumerable<(string Key, Action<AssetEntry> Populate)> GameFileRows(string[] lines)
+        {
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Console.Title = "[" + AssetName + "] Processing " + i + "/" + lines.Length;
+                string[] data = lines[i].Split('\t');
+                yield return (data[0], entry => entry.PopulateByGameAssetRow(data));
+            }
+        }
+
+        //The sheet rows as text patches (original -> translation), longest original first so a patch never
+        //replaces part of a longer text that has its own patch
+        protected List<AssetEntry> LoadPatches()
+        {
+            Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
+
+            List<AssetEntry> patches = new List<AssetEntry>();
+            foreach (IList<object> row in FetchSheetValues())
+            {
+                AssetEntry patch = new AssetEntry(VariableDefinitions);
+                patch.PopulateBySheetRow(row);
+
+                //An empty original cannot be searched for, an empty translation would delete the text
+                if (!string.IsNullOrEmpty(patch.Variables[0].OriginalValue) && !string.IsNullOrEmpty(patch.Variables[0].Translation))
+                {
+                    patches.Add(patch);
+                }
+            }
+
+            patches.Sort((a, b) => b.Variables[0].OriginalValue.Length.CompareTo(a.Variables[0].OriginalValue.Length));
+            return patches;
+        }
+
+        protected static string ApplyPatches(string text, List<AssetEntry> patches)
+        {
+            foreach (AssetEntry patch in patches)
+            {
+                text = text.Replace(patch.Variables[0].OriginalValue, patch.Variables[0].Translation);
+            }
+            return text;
+        }
+
+        //Patches every *.bytes file of inputFolder into outputFolder as .json. A file whose patched JSON is invalid
+        //is not written (the game then keeps the original); the paths of those are returned.
+        protected List<string> PatchJsonFiles(string inputFolder, string outputFolder, List<AssetEntry> patches)
+        {
+            Directory.CreateDirectory(outputFolder);
+            Console.WriteLine("Patching " + AssetName + " files from " + inputFolder + " into " + outputFolder);
+
+            List<string> invalidFiles = new List<string>();
+            string[] files = Directory.GetFiles(inputFolder, "*.bytes");
+            for (int i = 0; i < files.Length; i++)
+            {
+                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length + " => " + files[i];
+                string data = ApplyPatches(File.ReadAllText(files[i]), patches);
+                string outFilePath = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(files[i]) + ".json");
+
+                if (!IsValidJson(data))
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("Invalid export JSON, not written: " + outFilePath);
+                    Console.ForegroundColor = ConsoleColor.White;
+                    invalidFiles.Add(outFilePath);
+                    continue;
+                }
+
+                File.WriteAllText(outFilePath, data);
+            }
+
+            return invalidFiles;
+        }
+
+        protected void ThrowIfAnyInvalid(List<string> invalidFiles)
+        {
+            if (invalidFiles.Count > 0)
+            {
+                throw new InvalidDataException(invalidFiles.Count + " " + AssetName + " file(s) were not exported because the patched JSON is invalid: " + string.Join(", ", invalidFiles));
+            }
         }
 
         //Sheet row (1 based, as displayed in the UI) of the last row that has content in column A

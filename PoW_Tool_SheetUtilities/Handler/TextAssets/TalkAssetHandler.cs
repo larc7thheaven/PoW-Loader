@@ -106,9 +106,7 @@ namespace PoW_Tool_SheetUtilities.Handler.TextAssets
             string outFilePath = outPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".csv";
             Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
+            IList<IList<object>> values = FetchSheetValues();
 
             //Clearing Asset File
             string outDirectory = Path.GetDirectoryName(outFilePath);

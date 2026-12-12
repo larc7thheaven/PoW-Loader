@@ -4,38 +4,11 @@ using Google.Apis.Sheets.v4.Data;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace PoW_Tool_SheetUtilities.Handler
 {
-    internal interface IPatchableNode
-    {
-        List<string> GetToTranslateList();
-    }
-
-    internal class PatchableNameChange : IPatchableNode
-    {
-        private string Surname;
-        private string Name;
-        public string WholeFunction;
-
-        public PatchableNameChange(string surname, string name, string wholeFunction)
-        {
-            this.Surname = surname;
-            this.Name = name;
-            this.WholeFunction = wholeFunction;
-            //Console.WriteLine(surname + " | " + name + " | " + wholeFunction);
-        }
-
-        public List<string> GetToTranslateList()
-        {
-            return new List<string>()
-            {
-                WholeFunction
-            };
-        }
-    }
-
     internal class CinameticAssetHandler : AssetHandler
     {
         public CinameticAssetHandler()
@@ -56,122 +29,37 @@ namespace PoW_Tool_SheetUtilities.Handler
             };
         }
 
-        private static string ChangeCharacterNameRegexPattern = @"(""{ \\""ChangCharactereName\\"" : \\"".*\\"", \\""(.*)\\"", \\""(.*)\\""})";
-        private static Regex r = new Regex(ChangeCharacterNameRegexPattern);
+        //The whole ChangCharactereName(...) call is translated as one text, it contains surname and name
+        private static readonly Regex ChangeCharacterNameRegex = new Regex(@"(""{ \\""ChangCharactereName\\"" : \\"".*\\"", \\""(.*)\\"", \\""(.*)\\""})");
 
-        public List<IPatchableNode> GetPatchableNodes(string data)
+        public static List<string> GetPatchableTexts(string data)
         {
-            List<IPatchableNode> patchableNodes = new List<IPatchableNode>();
-
-            Match m = r.Match(data);
-            while (m.Success)
+            List<string> texts = new List<string>();
+            for (Match m = ChangeCharacterNameRegex.Match(data); m.Success; m = m.NextMatch())
             {
-                //Console.WriteLine("----------");
-                string whole = m.Groups[1].ToString();
-                string surname = m.Groups[2].ToString();
-                string name = m.Groups[3].ToString();
-                patchableNodes.Add(new PatchableNameChange(surname, name, whole));
-
-                m = m.NextMatch();
+                texts.Add(m.Groups[1].Value);
             }
-
-            return patchableNodes;
+            return texts;
         }
 
-        public override void UpdateSheetFromGameFile(string outRootPath)
+        public override void UpdateSheetFromGameFile(string inputFolder)
         {
-            string cinameticFolder = Environment.CurrentDirectory + Path.DirectorySeparatorChar + "Input" + Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "cinematic";
-            Console.WriteLine("Getting Cinametic Patching Spreadsheet content");
+            string cinematicFolder = inputFolder + Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "cinematic";
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
+            //Columns: A translation, B original, C standardized term
+            Dictionary<string, AssetEntry> entries = LoadSheetEntries(() => new AssetEntry(VariableDefinitions), row => AssetVariable.CellAt(row, 1));
 
-            Dictionary<string, AssetEntry> entries = new Dictionary<string, AssetEntry>();
-
-            int rowC = 1;
-            if (values != null && values.Count > 0)
-            {
-                foreach (var row in values)
-                {
-                    AssetEntry ae = new AssetEntry(VariableDefinitions);
-                    ae.PopulateBySheetRow(row);
-                    ae.Row = rowC;
-                    string index = (string)row[1];
-                    if (entries.ContainsKey(index))
-                    {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("Detected multiple entries with key " + index + " in row " + +(ae.Row + 1) + " ! Using last one...");
-                        Console.ForegroundColor = ConsoleColor.White;
-                    }
-                    entries[index] = ae;
-                    ae.PopulateKnownTranslations();
-
-                    rowC++;
-                }
-            }
-
-            var updateRequests = new List<Request>();
             Console.WriteLine("Searching for important entries in cinametic files...");
-            string[] files = Directory.GetFiles(cinameticFolder, "*.bytes");
-            List<string> ToTranslate = new List<string>();
+            List<string> toTranslate = new List<string>();
+            string[] files = Directory.GetFiles(cinematicFolder, "*.bytes");
             for (int i = 0; i < files.Length; i++)
             {
                 Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length;
-                string filePath = files[i];
-                string dataRaw = File.ReadAllText(filePath);
-
-                List<IPatchableNode> patchables = GetPatchableNodes(dataRaw);
-
-                foreach (var patchable in patchables)
-                {
-                    List<string> translateables = patchable.GetToTranslateList();
-                    foreach (string translateable in translateables)
-                    {
-                        ToTranslate.Add(translateable);
-                    }
-                }
+                toTranslate.AddRange(GetPatchableTexts(File.ReadAllText(files[i])));
             }
 
-            foreach (string s in ToTranslate)
-            {
-                AssetEntry entry;
-                if (entries.ContainsKey(s))
-                {
-                    //Compare and update
-                    entry = entries[s];
-                }
-                else
-                {
-                    //New entry
-                    entry = new AssetEntry(VariableDefinitions);
-                    entries[s] = entry;
-                }
-
-                entry.PopulateByGameAssetRow(new string[] { s });
-                List<Request> updateReqs = entry.GetUpdateRequests(MachineTranslator.TranslationManager.GetInstance());
-                foreach (Request req in updateReqs)
-                {
-                    updateRequests.Add(req);
-                }
-
-                if (updateRequests.Count >= 250)
-                {
-                    HandleUpdateRequests(updateRequests);
-                }
-            }
-            HandleUpdateRequests(updateRequests);
-
-            foreach (var aeE in entries)
-            {
-                AssetEntry ae = aeE.Value;
-                if (!ae.FoundInGameData)
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("Unreferenced Entry " + aeE.Key + " in Row " + (ae.Row + 1));
-                    Console.ForegroundColor = ConsoleColor.White;
-                }
-            }
+            SendEntryUpdates(entries, toTranslate.Distinct().Select(text => (text, (Action<AssetEntry>)(entry => entry.PopulateByGameAssetRow(new string[] { text })))), () => new AssetEntry(VariableDefinitions), 250);
+            ReportUnreferencedEntries(entries);
 
             Console.WriteLine("Done!");
             Console.WriteLine("");
@@ -179,64 +67,11 @@ namespace PoW_Tool_SheetUtilities.Handler
 
         public override void BuildGameDataFromSheet(string outRootPath)
         {
-            Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
+            List<AssetEntry> patches = LoadPatches();
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
-            List<AssetEntry> patches = new List<AssetEntry>();
-            if (values != null && values.Count > 0)
-            {
-                foreach (var row in values)
-                {
-                    AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
-                    thisEntry.PopulateBySheetRow(row);
-                    patches.Add(thisEntry);
-                }
-            }
-
-            string cinameticFolder = Environment.CurrentDirectory + Path.DirectorySeparatorChar + "Input" + Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "cinematic";
-            string outputFileDirectory = outRootPath + Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "cinematic";
-            if (!Directory.Exists(outputFileDirectory))
-            {
-                Directory.CreateDirectory(outputFileDirectory);
-            }
-
-            Console.WriteLine("Patching Cinematic files from " + cinameticFolder + " into " + outputFileDirectory);
-            string[] files = Directory.GetFiles(cinameticFolder, "*.bytes");
-
-            List<string> invalidFiles = new List<string>();
-            for (int i = 0; i < files.Length; i++)
-            {
-                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length;
-                string filePath = files[i];
-                string data = File.ReadAllText(filePath);
-
-                foreach (var patch in patches)
-                {
-                    data = data.Replace(patch.Variables[0].OriginalValue, patch.Variables[0].Translation);
-                }
-
-                string outFilePath = filePath.Replace(cinameticFolder, outputFileDirectory);
-                outFilePath = outFilePath.Replace(".bytes", ".json");
-
-                //A broken override would break the cutscene, without one the game shows the original
-                if (!IsValidJson(data))
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("Invalid export JSON, not written: " + outFilePath);
-                    Console.ForegroundColor = ConsoleColor.White;
-                    invalidFiles.Add(outFilePath);
-                    continue;
-                }
-
-                File.WriteAllText(outFilePath, data);
-            }
-
-            if (invalidFiles.Count > 0)
-            {
-                throw new InvalidDataException(invalidFiles.Count + " cinematic file(s) were not exported because the patched JSON is invalid: " + string.Join(", ", invalidFiles));
-            }
+            string cinematicRelativeFolder = "chs" + Path.DirectorySeparatorChar + "cinematic";
+            string inputFolder = Environment.CurrentDirectory + Path.DirectorySeparatorChar + "Input" + Path.DirectorySeparatorChar + cinematicRelativeFolder;
+            ThrowIfAnyInvalid(PatchJsonFiles(inputFolder, outRootPath + Path.DirectorySeparatorChar + cinematicRelativeFolder, patches));
 
             Console.WriteLine("Done!");
             Console.WriteLine("");

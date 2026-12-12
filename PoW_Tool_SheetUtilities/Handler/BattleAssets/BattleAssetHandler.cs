@@ -55,30 +55,12 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
                 ToPatch = v;
                 Type = t;
             }
-
-            public int GetHashCode()
-            {
-                unchecked // Overflow is fine, just wrap
-                {
-                    int hash = 17;
-                    hash = hash * 23 + (ToPatch == null ? 0 : ToPatch.GetHashCode());
-                    hash = hash * 23 + (Type == null ? 0 : Type.GetHashCode());
-                    return hash;
-                }
-            }
         }
 
-        private class ToPatchInstanceComparer : IEqualityComparer<ToPatchInstance>
+        //Sheet key of a patch: the same text can appear with different types
+        private static string PatchKey(string text, string type)
         {
-            public bool Equals(ToPatchInstance a, ToPatchInstance b)
-            {
-                return a.ToPatch == b.ToPatch && a.Type == b.Type;
-            }
-
-            public int GetHashCode(ToPatchInstance obj)
-            {
-                return obj.GetHashCode();
-            }
+            return type + "\u0001" + text;
         }
 
         public List<ToPatchInstance> GetPatchableInstances(string data)
@@ -119,204 +101,75 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
         {
             string scheduleFolderPath = inputFolder + Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "battle" + Path.DirectorySeparatorChar + "schedule";
 
-            //Getting all current entries
-            Dictionary<int, AssetEntry> entries = new Dictionary<int, AssetEntry>();
-            GoogleSheetConnector gsc = GoogleSheetConnector.GetInstance();
+            //Columns: A translation, B original, C standardized term, D type
+            Dictionary<string, AssetEntry> entries = LoadSheetEntries(() => new AssetEntry(VariableDefinitions), row => PatchKey(AssetVariable.CellAt(row, 1), AssetVariable.CellAt(row, 3)));
 
-            Console.WriteLine("Getting " + AssetName + " Patching Spreadsheet content");
-
-            SpreadsheetsResource.ValuesResource.GetRequest request = gsc.Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
-
-            int rowC = 1;
-            if (values != null && values.Count > 0)
-            {
-                foreach (var row in values)
-                {
-                    AssetEntry ae = new AssetEntry(VariableDefinitions);
-                    ae.PopulateBySheetRow(row);
-                    ae.Row = rowC;
-                    string text = (string)row[1];
-                    string type = (string)row[3];
-                    int hash = new ToPatchInstance(text, type).GetHashCode();
-
-                    if (entries.ContainsKey(hash))
-                    {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("Detected multiple entries for text " + text + " in row " + (ae.Row + 1) + " ! Using last one...");
-                        Console.ForegroundColor = ConsoleColor.White;
-                    }
-                    entries[hash] = ae;
-                    ae.PopulateKnownTranslations();
-
-                    rowC++;
-                }
-            }
-
-            var updateRequests = new List<Request>();
             Console.WriteLine("Searching for important entries in battle schedule files...");
-            //Parse every battle schedule file
-            string[] files = Directory.GetFiles(scheduleFolderPath, "*.bytes");
-
             List<ToPatchInstance> toPatch = new List<ToPatchInstance>();
+            string[] files = Directory.GetFiles(scheduleFolderPath, "*.bytes");
             for (int i = 0; i < files.Length; i++)
             {
-                string scheduleFilePathTmp = files[i];
+                string scheduleFileName = Path.GetFileNameWithoutExtension(files[i]) + ".json";
+                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length + " => " + scheduleFileName;
 
-                //Construction relative .json path
-                int lastSplitterIndex = scheduleFilePathTmp.LastIndexOf(Path.DirectorySeparatorChar);
-                string scheduleFilePath = scheduleFilePathTmp.Substring(lastSplitterIndex + 1, scheduleFilePathTmp.Length - lastSplitterIndex - 1);
-                scheduleFilePath = scheduleFilePath.Replace(".bytes", ".json");
-
-                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length + " => " + scheduleFilePath;
-
-                //Reading file
-                string content = File.ReadAllText(scheduleFilePathTmp);
-
-                //Creating JSON object
+                string content = File.ReadAllText(files[i]);
                 try
                 {
                     JObject obj = JObject.Parse(content);
-
                     toPatch.Add(new ToPatchInstance((string)obj["WinTip"], "WinTip"));
                     toPatch.Add(new ToPatchInstance((string)obj["LoseTip"], "LoseTip"));
-
-                    List<ToPatchInstance> toPatchRegexResult = GetPatchableInstances(content);
-                    foreach (ToPatchInstance v in toPatchRegexResult)
-                    {
-                        toPatch.Add(v);
-                    }
+                    toPatch.AddRange(GetPatchableInstances(content));
                 }
-                catch (Exception e)
+                catch (Newtonsoft.Json.JsonException)
                 {
-                    ///Might be outdated file/wrong format
-                    Console.WriteLine("Outdated or otherwise broken battle schedule file " + scheduleFilePath);
+                    //Might be outdated file/wrong format
+                    Console.WriteLine("Outdated or otherwise broken battle schedule file " + scheduleFileName);
                 }
             }
 
-            toPatch = toPatch.Distinct(new ToPatchInstanceComparer()).ToList();
-
             Console.WriteLine("Patching...");
+            SendEntryUpdates(entries, PatchRows(toPatch), () => new AssetEntry(VariableDefinitions), 10);
+        }
+
+        private IEnumerable<(string Key, Action<AssetEntry> Populate)> PatchRows(List<ToPatchInstance> toPatch)
+        {
+            HashSet<string> seen = new HashSet<string>();
             for (int i = 0; i < toPatch.Count; i++)
             {
-                var e = toPatch[i];
-                if (e.ToPatch == null || e.ToPatch.Length == 0)
+                ToPatchInstance patch = toPatch[i];
+                if (string.IsNullOrEmpty(patch.ToPatch))
                 {
                     continue;
                 }
 
-                Console.Title = "[" + AssetName + "] Patching " + i + "/" + toPatch.Count + " => " + e.ToPatch;
-                AssetEntry entry;
-                int hash = e.GetHashCode();
-                if (entries.ContainsKey(hash))
+                string key = PatchKey(patch.ToPatch, patch.Type);
+                if (!seen.Add(key))
                 {
-                    //Compare and update
-                    entry = entries[hash];
-                }
-                else
-                {
-                    //New entry
-                    entry = new AssetEntry(VariableDefinitions);
-                    entries[hash] = entry;
+                    continue;
                 }
 
-                entry.PopulateByGameAssetRow(new string[] { e.ToPatch, e.Type });
-                List<Request> updateReqs = entry.GetUpdateRequests(MachineTranslator.TranslationManager.GetInstance());
-                foreach (Request req in updateReqs)
-                {
-                    updateRequests.Add(req);
-                }
-
-                if (updateRequests.Count >= 10)
-                {
-                    HandleUpdateRequests(updateRequests);
-                }
+                Console.Title = "[" + AssetName + "] Patching " + i + "/" + toPatch.Count + " => " + patch.ToPatch;
+                yield return (key, entry => entry.PopulateByGameAssetRow(new string[] { patch.ToPatch, patch.Type }));
             }
-            HandleUpdateRequests(updateRequests);
         }
 
         public override void BuildGameDataFromSheet(string outRootPath)
         {
-            Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
+            List<AssetEntry> patches = LoadPatches();
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
-
-            List<AssetEntry> patches = new List<AssetEntry>();
-            if (values != null && values.Count > 0)
-            {
-                foreach (var row in values)
-                {
-                    AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
-                    thisEntry.PopulateBySheetRow(row);
-                    patches.Add(thisEntry);
-                }
-            }
-
-            patches.Sort(delegate (AssetEntry a, AssetEntry b) { return b.Variables[0].OriginalValue.Length.CompareTo(a.Variables[0].OriginalValue.Length); });
-            
-            //Clearing Asset File
-            string scheduleRelativeFolderPath = Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "battle" + Path.DirectorySeparatorChar + "schedule";
-            string scheduleFolderPath = outRootPath + Path.DirectorySeparatorChar + scheduleRelativeFolderPath;
-            string mergeFileInputPath = Environment.CurrentDirectory + Path.DirectorySeparatorChar + "Input" + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".bytes";
-            string mergeFileOutFolder = outRootPath + Path.DirectorySeparatorChar + FilePathWithoutExtension;
+            string inputRoot = Environment.CurrentDirectory + Path.DirectorySeparatorChar + "Input" + Path.DirectorySeparatorChar;
+            string scheduleRelativeFolderPath = "chs" + Path.DirectorySeparatorChar + "battle" + Path.DirectorySeparatorChar + "schedule";
+            string mergeFileInputPath = inputRoot + FilePathWithoutExtension + ".bytes";
             string mergeFileOutPath = outRootPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + OutputExtension;
-            string outDirectory = scheduleFolderPath + Path.DirectorySeparatorChar;
+            Directory.CreateDirectory(Path.GetDirectoryName(mergeFileOutPath));
 
-            if (!Directory.Exists(scheduleFolderPath))
-            {
-                Directory.CreateDirectory(scheduleFolderPath);
-            }
-            if (!Directory.Exists(outDirectory))
-            {
-                Directory.CreateDirectory(outDirectory);
-            }
-            if (!Directory.Exists(mergeFileOutFolder))
-            {
-                Directory.CreateDirectory(mergeFileOutFolder);
-            }
+            List<string> invalidFiles = PatchJsonFiles(inputRoot + scheduleRelativeFolderPath, outRootPath + Path.DirectorySeparatorChar + scheduleRelativeFolderPath, patches);
 
-            //Resetting merge file
-            File.WriteAllText(mergeFileOutPath, "");
-
-            //We patch every input file
-            string inputFolderPath = Environment.CurrentDirectory + Path.DirectorySeparatorChar + "Input" + Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "battle" + Path.DirectorySeparatorChar + "schedule" + Path.DirectorySeparatorChar;
-            Console.WriteLine("Patching battle schedule files from " + inputFolderPath + " into " + scheduleFolderPath);
-            string[] files = Directory.GetFiles(inputFolderPath, "*.bytes");
-            for (int i = 0; i < files.Length; i++)
-            {
-                string filePath = files[i];
-                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length + " => " + filePath;
-                string data = File.ReadAllText(filePath);
-
-                foreach (var patch in patches)
-                {
-                    data = data.Replace(patch.Variables[0].OriginalValue, patch.Variables[0].Translation);
-                }
-
-                string outFilePath = filePath.Replace(inputFolderPath, outDirectory);
-                outFilePath = outFilePath.Replace(".bytes", ".json");
-
-                //Checking if json is valid
-                if (!IsValidJson(data))
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("Invalid export JSON " + outFilePath);
-                    Console.ForegroundColor = ConsoleColor.White;
-                }
-
-                File.WriteAllText(outFilePath, data);
-            }
             Console.WriteLine("Patching merged battle schedule file!");
             Console.Title = "[" + AssetName + "] Processing merged file...";
-            string content = File.ReadAllText(mergeFileInputPath);
-            foreach (var patch in patches)
-            {
-                content = content.Replace(patch.Variables[0].OriginalValue, patch.Variables[0].Translation);
-            }
-            File.WriteAllText(mergeFileOutPath, content);
+            File.WriteAllText(mergeFileOutPath, ApplyPatches(File.ReadAllText(mergeFileInputPath), patches));
+
+            ThrowIfAnyInvalid(invalidFiles);
 
             Console.WriteLine("Done!");
             Console.WriteLine("");
