@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -42,11 +43,11 @@ namespace EnglishPatch.Hooks
         private const float LevelIconScale = 0.65f;
 
         //Size each scroll has in the prefab, and size and place of what sits inside it ("Lv 10" is a child of the scroll)
-        private static readonly System.Collections.Generic.Dictionary<Transform, Vector3> _OriginalIconScale = new System.Collections.Generic.Dictionary<Transform, Vector3>();
-        private static readonly System.Collections.Generic.Dictionary<Transform, Vector3[]> _OriginalChild = new System.Collections.Generic.Dictionary<Transform, Vector3[]>();
+        private static readonly Dictionary<Transform, Vector3> _OriginalIconScale = new Dictionary<Transform, Vector3>();
+        private static readonly Dictionary<Transform, Vector3[]> _OriginalChild = new Dictionary<Transform, Vector3[]>();
 
         //Width and position each name area has in the prefab
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2[]> _Original = new System.Collections.Generic.Dictionary<RectTransform, Vector2[]>();
+        private static readonly Dictionary<RectTransform, Vector2[]> _Original = new Dictionary<RectTransform, Vector2[]>();
 
         //Room kept between a name and the "New" badge
         private const float SignGap = 6f;
@@ -131,7 +132,7 @@ namespace EnglishPatch.Hooks
     [HarmonyPatch(typeof(WGBookBtn), "UpdateWidget")]
     public class WGBookBtn_UpdateWidget_Hook
     {
-        public static void Postfix(WGBookBtn __instance, ref WGText ___itemName, System.Collections.Generic.List<WGImage> ___difficultIcons)
+        public static void Postfix(WGBookBtn __instance, ref WGText ___itemName, List<WGImage> ___difficultIcons)
         {
             Widen(__instance, TextUtil.TextOf(___itemName));
             //Long book names took 3 lines and ran into "Remaining Chapters", they shrink until they take at most 2
@@ -155,7 +156,7 @@ namespace EnglishPatch.Hooks
          * Spirits: Vol II"). It now reaches the row's right edge (less RowGap), its left edge stays.
          */
         private const float RowGap = 12f;
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2[]> _NameOriginal = new System.Collections.Generic.Dictionary<RectTransform, Vector2[]>();
+        private static readonly Dictionary<RectTransform, Vector2[]> _NameOriginal = new Dictionary<RectTransform, Vector2[]>();
 
         private static void Widen(WGBookBtn button, Text name)
         {
@@ -201,7 +202,7 @@ namespace EnglishPatch.Hooks
             }
         }
 
-        private static readonly System.Collections.Generic.Dictionary<WGBookBtn, System.Collections.Generic.List<WGImage>> _Pending = new System.Collections.Generic.Dictionary<WGBookBtn, System.Collections.Generic.List<WGImage>>();
+        private static readonly Dictionary<WGBookBtn, List<WGImage>> _Pending = new Dictionary<WGBookBtn, List<WGImage>>();
         private static bool _Subscribed;
         private static readonly AccessTools.FieldRef<WGBookBtn, WGText> _ItemName = AccessTools.FieldRefAccess<WGBookBtn, WGText>("itemName");
 
@@ -236,13 +237,13 @@ namespace EnglishPatch.Hooks
         private const float IconScale = 0.75f;
 
         //Position and scale each of them has in the prefab, so we always start from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
-        private static readonly System.Collections.Generic.Dictionary<Transform, Vector3> _Scale = new System.Collections.Generic.Dictionary<Transform, Vector3>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<Transform, Vector3> _Scale = new Dictionary<Transform, Vector3>();
 
         //The "Remaining Chapters" label of each button, found once (the list reuses its buttons)
-        private static readonly System.Collections.Generic.Dictionary<WGBookBtn, Text> _Label = new System.Collections.Generic.Dictionary<WGBookBtn, Text>();
+        private static readonly Dictionary<WGBookBtn, Text> _Label = new Dictionary<WGBookBtn, Text>();
 
-        private static void AlignChapters(WGBookBtn button, Text name, System.Collections.Generic.List<WGImage> icons)
+        private static void AlignChapters(WGBookBtn button, Text name, List<WGImage> icons)
         {
             if (!_Label.TryGetValue(button, out Text label))
             {
@@ -261,7 +262,7 @@ namespace EnglishPatch.Hooks
                 return;
             }
 
-            var parts = new System.Collections.Generic.List<Transform> { label.transform };
+            var parts = new List<Transform> { label.transform };
             if (icons != null)
             {
                 foreach (WGImage icon in icons)
@@ -281,7 +282,7 @@ namespace EnglishPatch.Hooks
             }
 
             //What gets moved: each part, or the layout group holding it (a layout group puts its children back), never something inside another one that moves
-            var movers = new System.Collections.Generic.List<RectTransform>();
+            var movers = new List<RectTransform>();
             foreach (Transform part in parts)
             {
                 Transform mover = part.parent != null && part.parent.GetComponent<LayoutGroup>() != null ? part.parent : part;

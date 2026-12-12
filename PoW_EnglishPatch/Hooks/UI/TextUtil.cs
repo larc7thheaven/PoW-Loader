@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -86,7 +87,7 @@ namespace EnglishPatch.Hooks
         }
 
         //Dialogue texts of the talk box, registered by WGMessage_UpdateWidget_Hook
-        public static readonly System.Collections.Generic.HashSet<WGText> DialogueTexts = new System.Collections.Generic.HashSet<WGText>();
+        public static readonly HashSet<WGText> DialogueTexts = new HashSet<WGText>();
 
         //Name Unity gives the game's own font (Kaiu, the Windows font DFKai-SB)
         private const string GameFont = "Kaiu";
@@ -109,7 +110,7 @@ namespace EnglishPatch.Hooks
         }
 
         //Texts of the screen being searched for badges, one list for every search (a screen is searched each time it is shown)
-        private static readonly System.Collections.Generic.List<Text> _BadgeSearch = new System.Collections.Generic.List<Text>();
+        private static readonly List<Text> _BadgeSearch = new List<Text>();
 
         //The 新 ("new") badges under root, a text over a red ring, get the English "New" from StringTable (General_New)
         public static void TranslateNewBadges(Component root)
@@ -187,7 +188,7 @@ namespace EnglishPatch.Hooks
 
             //Helping to find the right name: the installed fonts that share the start of the name
             string start = simplifiedName.Substring(0, Mathf.Min(3, simplifiedName.Length));
-            var similar = new System.Collections.Generic.List<string>();
+            var similar = new List<string>();
             foreach (string installed in installedFonts)
             {
                 if (start.Length > 0 && Simplified(installed).Contains(start))
@@ -221,13 +222,13 @@ namespace EnglishPatch.Hooks
          * Drops what is kept for widgets that no longer exist (a battle screen is made again for every battle), checked
          * only once the dictionary has grown, so it costs nothing on most calls.
          */
-        public static void Prune<TKey, TValue>(System.Collections.Generic.Dictionary<TKey, TValue> kept) where TKey : UnityEngine.Object
+        public static void Prune<TKey, TValue>(Dictionary<TKey, TValue> kept) where TKey : UnityEngine.Object
         {
             if (kept.Count < 64)
             {
                 return;
             }
-            var gone = new System.Collections.Generic.List<TKey>();
+            var gone = new List<TKey>();
             foreach (TKey key in kept.Keys)
             {
                 if (key == null)
@@ -277,7 +278,7 @@ namespace EnglishPatch.Hooks
         }
 
         //Font size each text had before ShrinkToWidth changed it, texts are reused for different strings
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalWidthFitSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _OriginalWidthFitSize = new Dictionary<Text, int>();
 
         //Keeps a text on one line and shrinks it (never below minSize) until it is not wider than its rect
         public static void ShrinkToWidth(Text text, int minSize, float margin = 0f)
@@ -304,7 +305,7 @@ namespace EnglishPatch.Hooks
         }
 
         //Font size each text had before ShrinkToBox changed it, texts are reused for different strings
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalBoxFitSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _OriginalBoxFitSize = new Dictionary<Text, int>();
 
         //Wraps a text at spaces and shrinks it (never below minSize) until it fits its rect without breaking a word.
         //Unlike best fit it never hides the text, at the minimum size it may overflow a little.
@@ -447,13 +448,13 @@ namespace EnglishPatch.Hooks
 
             //Color tags do not change the width of the text, so the lines are worked out without them and they are put back
             //where they were. Any other tag (size, bold...) changes the width, those texts are left alone.
-            var tags = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<int, string>>();
+            var tags = new List<KeyValuePair<int, string>>();
             var plain = new StringBuilder();
             int from = 0;
             foreach (System.Text.RegularExpressions.Match tag in _ColorTag.Matches(content))
             {
                 plain.Append(content, from, tag.Index - from);
-                tags.Add(new System.Collections.Generic.KeyValuePair<int, string>(plain.Length, tag.Value));
+                tags.Add(new KeyValuePair<int, string>(plain.Length, tag.Value));
                 from = tag.Index + tag.Length;
             }
             plain.Append(content, from, content.Length - from);
@@ -595,7 +596,7 @@ namespace EnglishPatch.Hooks
          * pixels so they are measured, not assumed). The same for every text of that font, size, style and scale, so it is
          * measured once (the dialogue is justified on every line shown, this was about 20 measures each time).
          */
-        private static readonly System.Collections.Generic.Dictionary<string, float[]> _SpaceWidths = new System.Collections.Generic.Dictionary<string, float[]>();
+        private static readonly Dictionary<string, float[]> _SpaceWidths = new Dictionary<string, float[]>();
 
         private static float[] SpaceWidths(Text text, TextGenerator generator, TextGenerationSettings oneLine)
         {
@@ -617,7 +618,7 @@ namespace EnglishPatch.Hooks
         }
 
         //What each text was justified into and at which width: the same text set again is not worked out again
-        private static readonly System.Collections.Generic.Dictionary<Text, JustifiedText> _Justified = new System.Collections.Generic.Dictionary<Text, JustifiedText>();
+        private static readonly Dictionary<Text, JustifiedText> _Justified = new Dictionary<Text, JustifiedText>();
 
         private struct JustifiedText
         {

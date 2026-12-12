@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -35,7 +36,7 @@ namespace EnglishPatch.Hooks
          */
         private const float ElementTipWider = 42f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, float> _Left = new System.Collections.Generic.Dictionary<RectTransform, float>();
+        private static readonly Dictionary<RectTransform, float> _Left = new Dictionary<RectTransform, float>();
 
         /*
          * Heading rows of a tip ("Min criteria NOT reached, slower learning" in the training tip) are one line high, a longer
@@ -105,13 +106,13 @@ namespace EnglishPatch.Hooks
          * name and value together, are put in the middle of the tip. Rows with a name and a value ("Energy -12") stay.
          */
         //Where the game put each text of the training tip rows, and the type of each row, kept when the row is set
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _GamePosition = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
-        private static readonly System.Collections.Generic.Dictionary<WGTitleValue, WGTip.TipType> _RowType = new System.Collections.Generic.Dictionary<WGTitleValue, WGTip.TipType>();
+        private static readonly Dictionary<RectTransform, Vector2> _GamePosition = new Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<WGTitleValue, WGTip.TipType> _RowType = new Dictionary<WGTitleValue, WGTip.TipType>();
 
         //The Socialize tip keeps the size 20 the English texts have elsewhere
         private const int SocialSize = 20;
         private const int SocialMinSize = 14;
-        private static readonly System.Collections.Generic.Dictionary<Text, string> _GameText = new System.Collections.Generic.Dictionary<Text, string>();
+        private static readonly Dictionary<Text, string> _GameText = new Dictionary<Text, string>();
 
         //A Socialize tip row from the game's text: size 20, from the left margin, wrapped lines justified, row as high as them
         private static void SocialRow(WGTitleValue row)
@@ -152,7 +153,7 @@ namespace EnglishPatch.Hooks
             _SocialDone[title] = new[] { game, title.text };
         }
 
-        private static readonly System.Collections.Generic.Dictionary<Text, string[]> _SocialDone = new System.Collections.Generic.Dictionary<Text, string[]>();
+        private static readonly Dictionary<Text, string[]> _SocialDone = new Dictionary<Text, string[]>();
 
         /*
          * Places a whole tip of the life screen from where the game put its texts, the first and last rows staying where
@@ -212,7 +213,7 @@ namespace EnglishPatch.Hooks
                 }
             }
 
-            var rows = new System.Collections.Generic.List<WGTitleValue>();
+            var rows = new List<WGTitleValue>();
             //The rows drawn below the "Activity Outcome" heading (by position, the order of the rows is not the order shown)
             string outcome = Plain(Heluo.Game.Data.Get<StringTable>("SecondaryInterface1001")?.Text);
             float outcomeY = float.NaN;
@@ -283,13 +284,13 @@ namespace EnglishPatch.Hooks
             }
 
             //Top and bottom of each row's letters
-            var tops = new System.Collections.Generic.List<float>();
-            var bottoms = new System.Collections.Generic.List<float>();
-            var texts = new System.Collections.Generic.List<Text[]>();
+            var tops = new List<float>();
+            var bottoms = new List<float>();
+            var texts = new List<Text[]>();
             foreach (WGTitleValue row in rows)
             {
                 float top = float.MinValue, bottom = float.MaxValue;
-                var shown = new System.Collections.Generic.List<Text>();
+                var shown = new List<Text>();
                 foreach (Text text in new[] { row.Title, row.Value })
                 {
                     if (text == null || !text.isActiveAndEnabled || string.IsNullOrEmpty(text.text))
@@ -555,12 +556,12 @@ namespace EnglishPatch.Hooks
             top = 0f;
             RectTransform rect = text.rectTransform;
             _Generator.Populate(text.text, TextUtil.Measuring(text, rect.rect.size));
-            System.Collections.Generic.IList<UIVertex> verts = _Generator.verts;
+            IList<UIVertex> verts = _Generator.verts;
             if (verts.Count < 4 || text.pixelsPerUnit <= 0f)
             {
                 return false;
             }
-            var tops = new System.Collections.Generic.List<float>();
+            var tops = new List<float>();
             float tallest = 0f;
             int tallestIndex = -1;
             for (int i = 0; i + 3 < verts.Count; i += 4)
@@ -700,7 +701,7 @@ namespace EnglishPatch.Hooks
             TextGenerationSettings settings = text.GetGenerationSettings(new Vector2(width, text.preferredHeight + 200f));
             settings.textAnchor = TextAnchor.UpperLeft;
             _Generator.Populate(text.text, settings);
-            System.Collections.Generic.IList<UIVertex> verts = _Generator.verts;
+            IList<UIVertex> verts = _Generator.verts;
             if (verts.Count == 0)
             {
                 return;

@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -72,7 +73,7 @@ namespace EnglishPatch.Hooks
             return scale > 0f ? OutlineDistance / scale : OutlineDistance;
         }
 
-        public static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods()
+        public static IEnumerable<MethodBase> TargetMethods()
         {
             yield return AccessTools.Method(typeof(WGBufferIcon), "SetBufferOverlay");
             yield return AccessTools.Method(typeof(WGBufferIcon), "SetIcon");
@@ -119,11 +120,11 @@ namespace EnglishPatch.Hooks
         private const float RoomShare = 0.95f;
 
         private static readonly AccessTools.FieldRef<WGBufferIcon, Text> _Overlay = AccessTools.FieldRefAccess<WGBufferIcon, Text>("Overlay");
-        private static readonly AccessTools.FieldRef<WGBufferGroup, System.Collections.Generic.List<WGBufferIcon>> _Icons =
-            AccessTools.FieldRefAccess<WGBufferGroup, System.Collections.Generic.List<WGBufferIcon>>("bufferItems");
+        private static readonly AccessTools.FieldRef<WGBufferGroup, List<WGBufferIcon>> _Icons =
+            AccessTools.FieldRefAccess<WGBufferGroup, List<WGBufferIcon>>("bufferItems");
 
         //Size each label has in the prefab, the icons are reused for every buff
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _OriginalSize = new Dictionary<Text, int>();
 
         public static void Postfix(WGBufferIcon __instance, int overlay)
         {
@@ -164,7 +165,7 @@ namespace EnglishPatch.Hooks
          */
         private const float IconGap = 3f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
 
         private static void CloseToIcon(WGBufferIcon buff, Text label)
         {
@@ -200,10 +201,10 @@ namespace EnglishPatch.Hooks
          */
         private const int Sharpness = 2;
 
-        private static readonly System.Collections.Generic.HashSet<Text> _Sharpened = new System.Collections.Generic.HashSet<Text>();
+        private static readonly HashSet<Text> _Sharpened = new HashSet<Text>();
 
         //Labels whose scale something else sets (an animation), they keep the game's way
-        private static readonly System.Collections.Generic.HashSet<Text> _NotSharpened = new System.Collections.Generic.HashSet<Text>();
+        private static readonly HashSet<Text> _NotSharpened = new HashSet<Text>();
 
         internal static int Sharpen(Text label)
         {
@@ -249,7 +250,7 @@ namespace EnglishPatch.Hooks
         }
 
         //The icon row each icon belongs to, found once (the icons stay in their row)
-        private static readonly System.Collections.Generic.Dictionary<WGBufferIcon, WGBufferGroup> _Group = new System.Collections.Generic.Dictionary<WGBufferIcon, WGBufferGroup>();
+        private static readonly Dictionary<WGBufferIcon, WGBufferGroup> _Group = new Dictionary<WGBufferIcon, WGBufferGroup>();
 
         //The distance between two icons of the group, or the icon's own width when the group has a single icon
         private static float WorldRoom(WGBufferIcon icon)
@@ -259,7 +260,7 @@ namespace EnglishPatch.Hooks
                 group = icon.GetComponentInParent<WGBufferGroup>();
                 _Group[icon] = group;
             }
-            System.Collections.Generic.List<WGBufferIcon> icons = group != null ? _Icons(group) : null;
+            List<WGBufferIcon> icons = group != null ? _Icons(group) : null;
             if (icons != null && icons.Count >= 2 && icons[0] != null && icons[1] != null)
             {
                 return Mathf.Abs(icons[1].transform.position.x - icons[0].transform.position.x) * RoomShare;
@@ -294,7 +295,7 @@ namespace EnglishPatch.Hooks
         private static readonly AccessTools.FieldRef<WGSkillBtn, Text> _SkillName = AccessTools.FieldRefAccess<WGSkillBtn, Text>("skill_name");
 
         //Size each name has in the prefab, the buttons are reused for every unit
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _OriginalSize = new Dictionary<Text, int>();
 
         public static void Postfix(WGSkillBtn[] ___skill_buttons, WGSkillBtn ___special_skill_button)
         {
@@ -369,7 +370,7 @@ namespace EnglishPatch.Hooks
         private const float Gap = 8f;
 
         //Position and size each part has in the prefab, the popup is updated for every item
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2[]> _Original = new System.Collections.Generic.Dictionary<RectTransform, Vector2[]>();
+        private static readonly Dictionary<RectTransform, Vector2[]> _Original = new Dictionary<RectTransform, Vector2[]>();
 
         public static void Layout(WGPropsIntroduction popup, Text info, Text condition, Text effect, int minSize)
         {
@@ -479,7 +480,7 @@ namespace EnglishPatch.Hooks
         private static readonly AccessTools.FieldRef<WGSkillBtn, Text> _SkillName = AccessTools.FieldRefAccess<WGSkillBtn, Text>("skill_name");
 
         //After the hooks that size the names (UIBattleStatus_UpdateView_Hook, UIBattleStatus_SetAllButton_Hook)
-        public static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods()
+        public static IEnumerable<MethodBase> TargetMethods()
         {
             yield return AccessTools.Method(typeof(UIBattleStatus), "UpdateView");
             yield return AccessTools.Method(typeof(UIBattleStatus), "set_all_button");
@@ -488,7 +489,7 @@ namespace EnglishPatch.Hooks
         [HarmonyPriority(Priority.Low)]
         public static void Postfix(UIBattleStatus __instance)
         {
-            var names = new System.Collections.Generic.List<Text>();
+            var names = new List<Text>();
             foreach (WGPropsIntroduction slot in new[] { __instance.Mantra, __instance.Weapon, __instance.Cloth, __instance.Jewelry })
             {
                 if (slot != null)

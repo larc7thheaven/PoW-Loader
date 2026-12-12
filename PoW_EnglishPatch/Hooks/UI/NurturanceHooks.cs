@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -116,7 +117,7 @@ namespace EnglishPatch.Hooks
         private static float? GlyphMiddle(string letter, TextGenerationSettings settings, float pixelsPerUnit)
         {
             _CapsGenerator.Populate(letter, settings);
-            System.Collections.Generic.IList<UIVertex> verts = _CapsGenerator.verts;
+            IList<UIVertex> verts = _CapsGenerator.verts;
             if (verts.Count < 4 || pixelsPerUnit <= 0f)
             {
                 return null;
@@ -133,7 +134,7 @@ namespace EnglishPatch.Hooks
 
         private const float LabelRaise = 0.1f;
         private static readonly TextGenerator _CapsGenerator = new TextGenerator();
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _LabelOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _LabelOrigin = new Dictionary<RectTransform, Vector2>();
 
         //The skill level next to the martial arts icons ("10") was sized for the game's font, its digits are a lot bigger in the
         //English font the life screen now uses (see UIForm_Show_LifeFont_Hook). Buttons are updated more than once, so the size
@@ -157,7 +158,7 @@ namespace EnglishPatch.Hooks
          * The skill level ("10", "1") sat off the middle of the small diamond behind it: its drawn digits are put in the
          * middle of what the diamond draws, both ways (see UIBattle_SkillHotKeys_Hook, the same for the combat key numbers).
          */
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _LevelOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _LevelOrigin = new Dictionary<RectTransform, Vector2>();
 
         private static void CenterSkillLevel(Text level)
         {
@@ -193,7 +194,7 @@ namespace EnglishPatch.Hooks
         }
 
         private const float SkillLevelScale = 0.8f;
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _LevelSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _LevelSize = new Dictionary<Text, int>();
 
         private const int MinSize = 10;
         private const int SkillLines = 2;
@@ -225,8 +226,8 @@ namespace EnglishPatch.Hooks
         //The text starts this much further left in the box
         private const float ShiftLeft = 15f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _OffsetMax = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Position = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _OffsetMax = new Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Position = new Dictionary<RectTransform, Vector2>();
 
         public static void Postfix(RectTransform ___AddEffectBack, Text ___AddEffectTip)
         {
@@ -291,7 +292,7 @@ namespace EnglishPatch.Hooks
             }
         }
 
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _Size = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _Size = new Dictionary<Text, int>();
     }
 
     /*
@@ -333,7 +334,7 @@ namespace EnglishPatch.Hooks
     {
         //The screen is created once, so its texts only need to be searched the first time
         private static UINurturance _Translated;
-        private static System.Collections.Generic.List<Text[]> _Bars;
+        private static List<Text[]> _Bars;
         private static UINurturance _BarsOf;
 
         public static void Postfix(UINurturance __instance, Text ___Money, WGValueRunBar[] ___NurturanceValues, WGEmotionRunBar ___Emotion, Text ___TotalBasicValue)
@@ -345,8 +346,8 @@ namespace EnglishPatch.Hooks
             if (_Bars == null || _BarsOf != __instance)
             {
                 _BarsOf = __instance;
-                _Bars = new System.Collections.Generic.List<Text[]>();
-                var displays = new System.Collections.Generic.List<Component>();
+                _Bars = new List<Text[]>();
+                var displays = new List<Component>();
                 foreach (WGValueRunBar bar in ___NurturanceValues ?? new WGValueRunBar[0])
                 {
                     displays.Add(bar);

@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -134,7 +135,7 @@ namespace EnglishPatch.Hooks
         private const float AlchemyEffectTitleDown = 20f;
 
         //Where each moved heading sits in the prefab, so we always move it from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _TitleOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _TitleOrigin = new Dictionary<RectTransform, Vector2>();
 
         //Moves the heading of a text down (the text itself stays)
         private static void MoveTitleDown(Text text, float down)
@@ -153,13 +154,13 @@ namespace EnglishPatch.Hooks
         }
 
         //Where each centered effect text sits in the prefab, so we always move it from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _EffectOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _EffectOrigin = new Dictionary<RectTransform, Vector2>();
 
         //String ids of the "Effect" heading
         private static readonly string[] _EffectTitleIds = { "General_Effect", "SecondaryInterface1406" };
 
         //The heading found for each text, looked up once
-        private static readonly System.Collections.Generic.Dictionary<Text, Text> _Heading = new System.Collections.Generic.Dictionary<Text, Text>();
+        private static readonly Dictionary<Text, Text> _Heading = new Dictionary<Text, Text>();
 
         //The "Effect" heading of an effect text: the label of its screen that shows "Effect" (by its string id or its text)
         //whose middle is closest above the middle of the effect text (on the pawn shop and Refine Medicine it is a sibling
@@ -181,7 +182,7 @@ namespace EnglishPatch.Hooks
             UIForm form = TextUtil.OwningForm(text);
             if (form != null)
             {
-                var words = new System.Collections.Generic.HashSet<string>();
+                var words = new HashSet<string>();
                 foreach (string id in _EffectTitleIds)
                 {
                     string word = Heluo.Game.Data?.Get<StringTable>(id)?.Text;
@@ -282,7 +283,7 @@ namespace EnglishPatch.Hooks
     public static class InfoBox
     {
         //Size and position each box has in the prefab, so we always change it from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2[]> _Original = new System.Collections.Generic.Dictionary<RectTransform, Vector2[]>();
+        private static readonly Dictionary<RectTransform, Vector2[]> _Original = new Dictionary<RectTransform, Vector2[]>();
 
         public static void Grow(Text text, float minGrow, int minSize)
         {
@@ -387,7 +388,7 @@ namespace EnglishPatch.Hooks
         private const float Padding = 8f;
 
         //Top and bottom edge each text area has in the prefab
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _OriginalEdges = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _OriginalEdges = new Dictionary<RectTransform, Vector2>();
 
         //The text starts at the top of its box, with the same small gap above the first line and below the last one
         private static void TopAlign(Text text)
@@ -484,7 +485,7 @@ namespace EnglishPatch.Hooks
         private const int Size = 19;
 
         //String ids of the "Info", "Criteria" and "Effect" titles
-        private static readonly System.Collections.Generic.HashSet<string> _Ids = new System.Collections.Generic.HashSet<string>
+        private static readonly HashSet<string> _Ids = new HashSet<string>
         {
             "General_Introduction", "General_Condition", "General_PassCondition", "General_Effect"
         };
@@ -495,7 +496,7 @@ namespace EnglishPatch.Hooks
             "DynamicCanvas/PropsIntroduction/Description/Title", "DynamicCanvas/PropsIntroduction/ConditionDescription/Title", "DynamicCanvas/PropsIntroduction/EffectDescription/Title",
         };
 
-        private static readonly System.Collections.Generic.HashSet<UIForm> _Done = new System.Collections.Generic.HashSet<UIForm>();
+        private static readonly HashSet<UIForm> _Done = new HashSet<UIForm>();
 
         public static void SetSize(UIForm popup)
         {

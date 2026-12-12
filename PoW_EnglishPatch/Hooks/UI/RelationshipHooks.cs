@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -51,7 +52,7 @@ namespace EnglishPatch.Hooks
         private const float BioPadding = 4f;
 
         //Where the bio sits in the prefab, so we always move it from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _BioOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _BioOrigin = new Dictionary<RectTransform, Vector2>();
     }
 
     /*
@@ -67,7 +68,7 @@ namespace EnglishPatch.Hooks
         private static readonly AccessTools.FieldRef<WGFavorability, Text> _Content = AccessTools.FieldRefAccess<WGFavorability, Text>("content");
 
         //Width, position and font size each text has in the prefab
-        private static readonly System.Collections.Generic.Dictionary<Text, float[]> _Original = new System.Collections.Generic.Dictionary<Text, float[]>();
+        private static readonly Dictionary<Text, float[]> _Original = new Dictionary<Text, float[]>();
 
         public static void Fit(WGFavorability[] levels)
         {
@@ -76,7 +77,7 @@ namespace EnglishPatch.Hooks
                 return;
             }
 
-            var texts = new System.Collections.Generic.List<Text>();
+            var texts = new List<Text>();
             foreach (WGFavorability level in levels)
             {
                 Text content = level != null ? _Content(level) : null;
@@ -128,7 +129,7 @@ namespace EnglishPatch.Hooks
         }
 
         //Whether every unlocked text fits its area at this size without breaking its lines
-        private static bool AllFit(System.Collections.Generic.List<Text> texts, int size)
+        private static bool AllFit(List<Text> texts, int size)
         {
             foreach (Text text in texts)
             {

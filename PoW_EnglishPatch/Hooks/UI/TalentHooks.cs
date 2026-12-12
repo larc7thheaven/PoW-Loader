@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -37,7 +38,7 @@ namespace EnglishPatch.Hooks
         private const float BoxPadding = 8f;
 
         //Where each description is in the prefab, the items are reused for every character
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
         private static readonly TextGenerator _Generator = new TextGenerator();
 
         public static void Postfix(WGTalentItem __instance)
@@ -124,7 +125,7 @@ namespace EnglishPatch.Hooks
          * It stays where it starts across, and is moved up or down so its letters have the same middle as the title's
          * (middle of the capitals and lower case bands, see WGNurturanceBtn_UpdateButton_Hook).
          */
-        private static readonly System.Collections.Generic.Dictionary<Text, TextAnchor> _Alignment = new System.Collections.Generic.Dictionary<Text, TextAnchor>();
+        private static readonly Dictionary<Text, TextAnchor> _Alignment = new Dictionary<Text, TextAnchor>();
 
         private static void FitName(Text name)
         {
@@ -174,7 +175,7 @@ namespace EnglishPatch.Hooks
         }
 
         //The title found for each name, the items are reused so it is looked for once
-        private static readonly System.Collections.Generic.Dictionary<Text, Text> _Titles = new System.Collections.Generic.Dictionary<Text, Text>();
+        private static readonly Dictionary<Text, Text> _Titles = new Dictionary<Text, Text>();
 
         //The "Traits" title on the same row as the name: the biggest other text nearby that overlaps it top to bottom
         private static Text TitleOf(Text name, Text description)
@@ -340,14 +341,14 @@ namespace EnglishPatch.Hooks
             }
         }
 
-        private static readonly System.Collections.Generic.Dictionary<LayoutGroup, RectOffset> _Padding = new System.Collections.Generic.Dictionary<LayoutGroup, RectOffset>();
+        private static readonly Dictionary<LayoutGroup, RectOffset> _Padding = new Dictionary<LayoutGroup, RectOffset>();
 
         //How far up the text has to move (in the units of its parent) so its drawn letters are in the middle of the box
         internal static float? ShiftToCenter(Text text, RectTransform box)
         {
             RectTransform rect = text.rectTransform;
             _Generator.Populate(text.text, TextUtil.Measuring(text, rect.rect.size));
-            System.Collections.Generic.IList<UIVertex> verts = _Generator.verts;
+            IList<UIVertex> verts = _Generator.verts;
             if (verts.Count == 0 || text.pixelsPerUnit <= 0f || rect.parent == null)
             {
                 return null;

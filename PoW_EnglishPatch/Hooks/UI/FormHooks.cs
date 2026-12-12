@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -41,7 +42,7 @@ namespace EnglishPatch.Hooks
     [HarmonyPatch]
     public class UIPromptMessage_MessageFont_Hook
     {
-        public static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods()
+        public static IEnumerable<MethodBase> TargetMethods()
         {
             yield return AccessTools.Method(typeof(UIPromptMessage), "Awake");
             yield return AccessTools.Method(typeof(UIPromptMessage), "AddPromptMessage");
@@ -64,7 +65,7 @@ namespace EnglishPatch.Hooks
     [HarmonyPatch(typeof(UIForm), "Show")]
     public class UIForm_Show_LifeFont_Hook
     {
-        private static readonly System.Collections.Generic.HashSet<string> _Forms = new System.Collections.Generic.HashSet<string>
+        private static readonly HashSet<string> _Forms = new HashSet<string>
         {
             "UINurturance", "UIDate", "UIRelationship"
         };
@@ -115,7 +116,7 @@ namespace EnglishPatch.Hooks
     [HarmonyPatch(typeof(UIInventory), "UpdateTabNotice")]
     public class UIInventory_UpdateTabNotice_Hook
     {
-        public static void Postfix(System.Collections.Generic.List<GameObject> ___TabNotices, int index, bool isOn)
+        public static void Postfix(List<GameObject> ___TabNotices, int index, bool isOn)
         {
             if (!isOn || ___TabNotices == null || index < 0 || index >= ___TabNotices.Count || ___TabNotices[index] == null)
             {

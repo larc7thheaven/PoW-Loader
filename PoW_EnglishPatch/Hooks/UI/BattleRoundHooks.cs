@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -18,7 +19,7 @@ namespace EnglishPatch.Hooks
     [HarmonyPatch]
     public class WgBattleRound_UpdateRound_Hook
     {
-        public static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods()
+        public static IEnumerable<MethodBase> TargetMethods()
         {
             yield return AccessTools.Method(typeof(WgBattleRound), "UpdateRound");
             yield return AccessTools.Method(typeof(WgBattleRound), "UpdateCondition");
@@ -96,7 +97,7 @@ namespace EnglishPatch.Hooks
          */
         private const float ConditionGap = 12f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2[]> _AreaOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2[]>();
+        private static readonly Dictionary<RectTransform, Vector2[]> _AreaOrigin = new Dictionary<RectTransform, Vector2[]>();
 
         private static void CenterConditions(Text text)
         {
@@ -155,15 +156,15 @@ namespace EnglishPatch.Hooks
          */
         private const float SpaceWidth = 0.3f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
         //Made when first used, not when the hook is set up
         private static TextGenerator _Gen;
         private static TextGenerator _Generator => _Gen ?? (_Gen = new TextGenerator());
 
         //"Turn" and the crossed swords of each round widget, looked for once
-        private static readonly System.Collections.Generic.Dictionary<WgBattleRound, Text> _Label = new System.Collections.Generic.Dictionary<WgBattleRound, Text>();
-        private static readonly System.Collections.Generic.Dictionary<WgBattleRound, Image> _Logo = new System.Collections.Generic.Dictionary<WgBattleRound, Image>();
-        private static readonly System.Collections.Generic.Dictionary<WgBattleRound, RectTransform> _Band = new System.Collections.Generic.Dictionary<WgBattleRound, RectTransform>();
+        private static readonly Dictionary<WgBattleRound, Text> _Label = new Dictionary<WgBattleRound, Text>();
+        private static readonly Dictionary<WgBattleRound, Image> _Logo = new Dictionary<WgBattleRound, Image>();
+        private static readonly Dictionary<WgBattleRound, RectTransform> _Band = new Dictionary<WgBattleRound, RectTransform>();
 
         private static void TurnFirst(WgBattleRound round, Text number, Text winLose, GameObject tip)
         {
@@ -325,7 +326,7 @@ namespace EnglishPatch.Hooks
 
         //The "Turn" text: the closest other text of the round on the same height as the number, outside the conditions
         //Written once per round widget to the log (F9) when the round is left as the game shows it
-        private static readonly System.Collections.Generic.HashSet<WgBattleRound> _Warned = new System.Collections.Generic.HashSet<WgBattleRound>();
+        private static readonly HashSet<WgBattleRound> _Warned = new HashSet<WgBattleRound>();
 
         private static void Warn(WgBattleRound round, string why)
         {
@@ -397,7 +398,7 @@ namespace EnglishPatch.Hooks
         {
             RectTransform rect = text.rectTransform;
             _Generator.Populate(text.text, TextUtil.Measuring(text, rect.rect.size));
-            System.Collections.Generic.IList<UIVertex> verts = _Generator.verts;
+            IList<UIVertex> verts = _Generator.verts;
             if (verts.Count == 0 || text.pixelsPerUnit <= 0f)
             {
                 return null;
@@ -420,7 +421,7 @@ namespace EnglishPatch.Hooks
             TextGenerationSettings settings = TextUtil.Measuring(text, rect.rect.size);
             settings.richText = false;
             _Generator.Populate("H", settings);
-            System.Collections.Generic.IList<UIVertex> verts = _Generator.verts;
+            IList<UIVertex> verts = _Generator.verts;
             if (verts.Count < 4 || text.pixelsPerUnit <= 0f)
             {
                 return null;
@@ -440,14 +441,14 @@ namespace EnglishPatch.Hooks
         //Part of the prefab opacity the badges keep
         private const float BadgeAlpha = 0.8f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
-        private static readonly System.Collections.Generic.Dictionary<Image, float> _Alpha = new System.Collections.Generic.Dictionary<Image, float>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<Image, float> _Alpha = new Dictionary<Image, float>();
         //Made when first used, not when the hook is set up
         private static TextGenerator _Gen;
         private static TextGenerator _Generator => _Gen ?? (_Gen = new TextGenerator());
 
         //The numbers are shown again when the skill bar opens or changes, and when the keys are refreshed
-        public static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods()
+        public static IEnumerable<MethodBase> TargetMethods()
         {
             yield return AccessTools.Method(typeof(UIBattle), "OpenMenu");
             yield return AccessTools.Method(typeof(UIBattle), "UpdateMenu");
@@ -455,7 +456,7 @@ namespace EnglishPatch.Hooks
             yield return AccessTools.Method(typeof(UIBattle), "KeyHintShow");
         }
 
-        public static void Postfix(UIBattle __instance, System.Collections.Generic.List<WGText> ___SkillHotKeys, UIBattleUnitMenu ___unit_menu)
+        public static void Postfix(UIBattle __instance, List<WGText> ___SkillHotKeys, UIBattleUnitMenu ___unit_menu)
         {
             TextUtil.Prune(_Origin);
             TextUtil.Prune(_Alpha);
@@ -559,7 +560,7 @@ namespace EnglishPatch.Hooks
             {
                 return null;
             }
-            var candidates = new System.Collections.Generic.List<Transform> { parent };
+            var candidates = new List<Transform> { parent };
             foreach (Transform child in parent)
             {
                 candidates.Add(child);
@@ -592,7 +593,7 @@ namespace EnglishPatch.Hooks
         {
             RectTransform rect = text.rectTransform;
             _Generator.Populate(text.text, TextUtil.Measuring(text, rect.rect.size));
-            System.Collections.Generic.IList<UIVertex> verts = _Generator.verts;
+            IList<UIVertex> verts = _Generator.verts;
             if (verts.Count == 0 || text.pixelsPerUnit <= 0f)
             {
                 return null;

@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -106,7 +107,7 @@ namespace EnglishPatch.Hooks
         private const int MinSize = 14;
         //Room left between the item icon and the text
         private const float IconGap = 8f;
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
         private static readonly AccessTools.FieldRef<UIEvaluation, WGEvaluationPoint[]> _Points = AccessTools.FieldRefAccess<UIEvaluation, WGEvaluationPoint[]>("evaluationPoint");
         private static readonly AccessTools.FieldRef<WGEvaluationPoint, WGText> _Description = AccessTools.FieldRefAccess<WGEvaluationPoint, WGText>("description");
     }
@@ -118,7 +119,7 @@ namespace EnglishPatch.Hooks
     [HarmonyPatch(typeof(UIEvaluation), "Show")]
     public class UIEvaluation_Show_FixedTexts_Hook
     {
-        private static readonly System.Collections.Generic.Dictionary<string, string> _Texts = new System.Collections.Generic.Dictionary<string, string>
+        private static readonly Dictionary<string, string> _Texts = new Dictionary<string, string>
         {
             //Bottom of the quest result screen, same wording as SecondaryInterface2903
             { "按下任意鍵繼續遊戲", "Press Any Key to Continue" },
@@ -175,8 +176,8 @@ namespace EnglishPatch.Hooks
 
         private static readonly AccessTools.FieldRef<WGScrollBtn, WGText> _Remark = AccessTools.FieldRefAccess<WGScrollBtn, WGText>("remark");
         private static readonly AccessTools.FieldRef<WGScrollBtn, WGImage> _RemarkIcon = AccessTools.FieldRefAccess<WGScrollBtn, WGImage>("remarkIcon");
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _Size = new System.Collections.Generic.Dictionary<Text, int>();
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<Text, int> _Size = new Dictionary<Text, int>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
         private static TextGenerator _Gen;
         private static TextGenerator _Generator => _Gen ?? (_Gen = new TextGenerator());
 
@@ -252,7 +253,7 @@ namespace EnglishPatch.Hooks
          */
         private const float RowLineAbove = 20f;
         private const float MinLineSpacing = 0.85f;
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _CriteriaSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _CriteriaSize = new Dictionary<Text, int>();
 
         private static void FitCriteria(Text criteria, Text label, Text below)
         {
@@ -359,7 +360,7 @@ namespace EnglishPatch.Hooks
         private const float RowToTextSpacing = 51.5f / 55f;
 
         //Where each reward text sits in the prefab, so we always move it from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _RowOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _RowOrigin = new Dictionary<RectTransform, Vector2>();
 
         private static void AlignRows(WGText[] rewards)
         {

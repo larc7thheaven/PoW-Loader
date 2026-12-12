@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -79,7 +80,7 @@ namespace EnglishPatch.Hooks
         private const float WiderLeft = 38f;
         private const float NarrowerRight = -26f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Widened = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Widened = new Dictionary<RectTransform, Vector2>();
 
         public static void Postfix(WGText ___message)
         {
@@ -110,7 +111,7 @@ namespace EnglishPatch.Hooks
     {
         //Labels whose English text is wider than the box behind them, shrunk to the width of their box.
         //With each label id the room to keep free at both ends together, for labels on rounded backgrounds.
-        private static readonly System.Collections.Generic.Dictionary<string, float> _FitWidth = new System.Collections.Generic.Dictionary<string, float>
+        private static readonly Dictionary<string, float> _FitWidth = new Dictionary<string, float>
         {
             //Relationship screen: Friendship bar label, Send Gifts and Outings buttons
             { "General_Favorability", 0f }, { "SecondaryInterface0808", 0f }, { "SecondaryInterface0803", 0f }, { "SecondaryInterface0804", 0f },
@@ -122,21 +123,21 @@ namespace EnglishPatch.Hooks
         private const int MinTitleSize = 14;
 
         //Labels on a plate of their own, their letters are put in the middle of it (see PlateCenter)
-        private static readonly System.Collections.Generic.HashSet<string> _OnPlate = new System.Collections.Generic.HashSet<string>
+        private static readonly HashSet<string> _OnPlate = new HashSet<string>
         {
             //Relationship screen: Friendship, Send Gifts, Outings and the "Ability" tags
             "General_Favorability", "SecondaryInterface0808", "SecondaryInterface0803", "SecondaryInterface0804", "SecondaryInterface0809",
         };
 
         //Labels of _FitWidth whose translation has a size tag ("<size=26>Amount to Refine</size>"), it is removed so they can shrink
-        private static readonly System.Collections.Generic.HashSet<string> _DropSizeTags = new System.Collections.Generic.HashSet<string>
+        private static readonly HashSet<string> _DropSizeTags = new HashSet<string>
         {
             "Refining_Count",
         };
         private static readonly System.Text.RegularExpressions.Regex _SizeTags = new System.Text.RegularExpressions.Regex(@"</?size(=\d+)?>");
 
         //Labels a little smaller than the size the game gives them, and by how much
-        private static readonly System.Collections.Generic.Dictionary<string, int> _Smaller = new System.Collections.Generic.Dictionary<string, int>
+        private static readonly Dictionary<string, int> _Smaller = new Dictionary<string, int>
         {
             //"Select Gear" on the Gear tab
             { "Equip_Select", 2 },
@@ -148,7 +149,7 @@ namespace EnglishPatch.Hooks
         private const int MedicineSmaller = 2;
         private const float MedicineShift = -4f;
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _MedicineOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _MedicineOrigin = new Dictionary<RectTransform, Vector2>();
 
         private static void FitMedicineTab(Text text, string id)
         {
@@ -199,7 +200,7 @@ namespace EnglishPatch.Hooks
         }
 
         //Size the game gave each of those labels, they may be updated more than once
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _OriginalSize = new Dictionary<Text, int>();
 
         public static void Postfix(WGStringTable __instance, string ___id)
         {
@@ -250,13 +251,13 @@ namespace EnglishPatch.Hooks
         private const int MinFontSize = 16;
 
         //Marquees that shrink to fit, registered by the widgets owning them (see below)
-        public static readonly System.Collections.Generic.HashSet<WGPaoMaDengText> FitToBox = new System.Collections.Generic.HashSet<WGPaoMaDengText>();
+        public static readonly HashSet<WGPaoMaDengText> FitToBox = new HashSet<WGPaoMaDengText>();
 
         //Marquees whose text is also justified
-        public static readonly System.Collections.Generic.HashSet<WGPaoMaDengText> Justify = new System.Collections.Generic.HashSet<WGPaoMaDengText>();
+        public static readonly HashSet<WGPaoMaDengText> Justify = new HashSet<WGPaoMaDengText>();
 
         //Font size the prefab gave each marquee text, before we started shrinking it
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalFontSize = new System.Collections.Generic.Dictionary<Text, int>();
+        private static readonly Dictionary<Text, int> _OriginalFontSize = new Dictionary<Text, int>();
 
         public static void Prefix(WGPaoMaDengText __instance, ref string msg, Text ___pmdText, Image ___mask)
         {
@@ -322,22 +323,22 @@ namespace EnglishPatch.Hooks
 
         //Name -> where its room ends, from the left edge of its tab button, before the slanted edge (pixels at 1920x1080,
         //measured on the pawn shop at the bottom of the letters, where the edge is furthest left; Weapon a little less)
-        private static readonly System.Collections.Generic.Dictionary<string, float> _RoomRight = new System.Collections.Generic.Dictionary<string, float>
+        private static readonly Dictionary<string, float> _RoomRight = new Dictionary<string, float>
         {
             { "Weapon", 154f }, { "Armor", 149f }, { "Accessories", 156f }, { "Medicine", 153f }, { "Gift", 149f },
         };
 
         //Name -> (font sizes added after fitting, pixels moved to the left). The bag and bottle icons are drawn narrower than
         //their box, so these two names can come a little closer to them and be a little bigger.
-        private static readonly System.Collections.Generic.Dictionary<string, Vector2> _Adjust = new System.Collections.Generic.Dictionary<string, Vector2>
+        private static readonly Dictionary<string, Vector2> _Adjust = new Dictionary<string, Vector2>
         {
             { "Accessories", new Vector2(2f, 4f) }, { "Medicine", new Vector2(2f, 4f) },
         };
 
         //Size, position and alignment each name has in the prefab
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalSize = new System.Collections.Generic.Dictionary<Text, int>();
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
-        private static readonly System.Collections.Generic.Dictionary<Text, TextAnchor> _Alignment = new System.Collections.Generic.Dictionary<Text, TextAnchor>();
+        private static readonly Dictionary<Text, int> _OriginalSize = new Dictionary<Text, int>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<Text, TextAnchor> _Alignment = new Dictionary<Text, TextAnchor>();
 
         public static void Fit(Text text)
         {
@@ -407,7 +408,7 @@ namespace EnglishPatch.Hooks
         private const int MinSize = 14;
 
         //Tab name id -> (move to the right, room between the icon and the slanted edge)
-        private static readonly System.Collections.Generic.Dictionary<string, Vector2> _Tabs = new System.Collections.Generic.Dictionary<string, Vector2>
+        private static readonly Dictionary<string, Vector2> _Tabs = new Dictionary<string, Vector2>
         {
             { "SecondaryInterface2117", new Vector2(3f, 115f) },  //Local storage
             { "SecondaryInterface2103", new Vector2(35f, 145f) }, //Cloud Save
@@ -416,8 +417,8 @@ namespace EnglishPatch.Hooks
         };
 
         //Size and position each name has in the prefab
-        private static readonly System.Collections.Generic.Dictionary<Text, int> _OriginalSize = new System.Collections.Generic.Dictionary<Text, int>();
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<Text, int> _OriginalSize = new Dictionary<Text, int>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
 
         public static void Fit(Text text, string id)
         {
@@ -471,7 +472,7 @@ namespace EnglishPatch.Hooks
                 return;
             }
             Text local = null;
-            var others = new System.Collections.Generic.List<Text>();
+            var others = new List<Text>();
             foreach (WGStringTable label in form.GetComponentsInChildren<WGStringTable>())
             {
                 string id = _Id(label);

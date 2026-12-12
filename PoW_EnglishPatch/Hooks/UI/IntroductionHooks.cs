@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -48,8 +49,8 @@ namespace EnglishPatch.Hooks
         private const float StatsRaise = 6f;
 
         //Where each moved row is in the prefab, and the padding of a layout group holding the rows
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _OriginalRow = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
-        private static readonly System.Collections.Generic.Dictionary<LayoutGroup, RectOffset> _OriginalPadding = new System.Collections.Generic.Dictionary<LayoutGroup, RectOffset>();
+        private static readonly Dictionary<RectTransform, Vector2> _OriginalRow = new Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<LayoutGroup, RectOffset> _OriginalPadding = new Dictionary<LayoutGroup, RectOffset>();
 
         private static void RaiseStats(WGSkillsIntroduction widget, WGText[] values, Component[] others)
         {
@@ -132,7 +133,7 @@ namespace EnglishPatch.Hooks
         private const int LabelSize = 18;
 
         //Where each "Qi Usage" label sits in the prefab (inside its parent, so moving or scrolling the screen does not change it), so we always move it from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _LabelOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _LabelOrigin = new Dictionary<RectTransform, Vector2>();
 
         public static void Prefix(WGPaoMaDengText ___description)
         {
@@ -189,10 +190,10 @@ namespace EnglishPatch.Hooks
         private const int DescriptionTitleSize = 20;
 
         //Where the "Description" title sits in the prefab, so we always move it from there
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _TitleOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _TitleOrigin = new Dictionary<RectTransform, Vector2>();
 
         //The "Description" and "Skills Learned" titles of each course widget, found once
-        private static readonly System.Collections.Generic.Dictionary<WGCourseIntroduction, Text[]> _Titles = new System.Collections.Generic.Dictionary<WGCourseIntroduction, Text[]>();
+        private static readonly Dictionary<WGCourseIntroduction, Text[]> _Titles = new Dictionary<WGCourseIntroduction, Text[]>();
 
         private static void CenterDescriptionTitle(WGCourseIntroduction widget)
         {
@@ -295,7 +296,7 @@ namespace EnglishPatch.Hooks
         private const int MinSize = 14;
 
         //The text area of the prefab (left and right edges), the bubble is shown again and again
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2[]> _Original = new System.Collections.Generic.Dictionary<RectTransform, Vector2[]>();
+        private static readonly Dictionary<RectTransform, Vector2[]> _Original = new Dictionary<RectTransform, Vector2[]>();
 
         public static void Postfix(WGElixirIntroduction __instance, WGText ___talk)
         {
@@ -321,7 +322,7 @@ namespace EnglishPatch.Hooks
 
         //The "Effect" heading sat close under the info text, it moves down EffectLower (from its place in the prefab)
         private const float EffectLower = 8f;
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _HeadingOrigin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _HeadingOrigin = new Dictionary<RectTransform, Vector2>();
         private static Text _Effect;
 
         private static void LowerEffectHeading(WGElixirIntroduction widget)

@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 
 using HarmonyLib;
@@ -59,7 +60,7 @@ namespace EnglishPatch.Hooks
             public Vector2 SetPosition;
         }
 
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Entry> _Entries = new System.Collections.Generic.Dictionary<RectTransform, Entry>();
+        private static readonly Dictionary<RectTransform, Entry> _Entries = new Dictionary<RectTransform, Entry>();
         private static bool _Subscribed;
 
         public static void Shrink(RectTransform icon, float scale)
@@ -100,7 +101,7 @@ namespace EnglishPatch.Hooks
             }
         }
 
-        private static readonly System.Collections.Generic.List<RectTransform> _Gone = new System.Collections.Generic.List<RectTransform>();
+        private static readonly List<RectTransform> _Gone = new List<RectTransform>();
 
         private static void ApplyAll()
         {
@@ -133,7 +134,7 @@ namespace EnglishPatch.Hooks
      */
     internal static class PlateCenter
     {
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
         private const float MaxPlateHeight = 3.5f;
 
         public static void Run(Text text)
@@ -331,7 +332,7 @@ namespace EnglishPatch.Hooks
         public static bool Enabled => EnglishPatch.LayoutLog;
 
         private static readonly string _Path = System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "EnglishPatch_Layout.log");
-        private static readonly System.Collections.Generic.HashSet<string> _Written = new System.Collections.Generic.HashSet<string>();
+        private static readonly HashSet<string> _Written = new HashSet<string>();
         private static bool _Started;
 
         public static void Once(string key, string line)
@@ -398,7 +399,7 @@ namespace EnglishPatch.Hooks
      */
     internal static class LetterCentering
     {
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
 
         public static void Center(Text text)
         {
@@ -431,7 +432,7 @@ namespace EnglishPatch.Hooks
      */
     internal static class SameLine
     {
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
 
         //Remembers where the game puts the text, the first time (the game does not move these texts, a later snapshot
         //would include our own move), the placing always starts from there
@@ -530,7 +531,7 @@ namespace EnglishPatch.Hooks
 
     internal static class SkillBarNames
     {
-        private static readonly System.Collections.Generic.Dictionary<RectTransform, Vector2> _Origin = new System.Collections.Generic.Dictionary<RectTransform, Vector2>();
+        private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
         private static TextGenerator _Gen;
         private static TextGenerator _Generator => _Gen ?? (_Gen = new TextGenerator());
 
@@ -540,7 +541,7 @@ namespace EnglishPatch.Hooks
         //A placing for the bar as it is now: the names are looked for on its first run, then only placed again
         public static System.Action Placer(UIBattleUnitMenu menu, Text[] hotKeys)
         {
-            System.Collections.Generic.List<Text> names = null;
+            List<Text> names = null;
             return () =>
             {
                 if (menu == null || !menu.isActiveAndEnabled)
@@ -556,10 +557,10 @@ namespace EnglishPatch.Hooks
         }
 
         //The names of the bar: the texts at the height of the first skill name
-        private static System.Collections.Generic.List<Text> Find(UIBattleUnitMenu menu, Text[] hotKeys)
+        private static List<Text> Find(UIBattleUnitMenu menu, Text[] hotKeys)
         {
             TextUtil.Prune(_Origin);
-            var names = new System.Collections.Generic.List<Text>();
+            var names = new List<Text>();
             Text first = null;
             foreach (WGSkillBtn button in _Buttons(menu) ?? new WGSkillBtn[0])
             {
@@ -593,7 +594,7 @@ namespace EnglishPatch.Hooks
             return names;
         }
 
-        private static void Place(System.Collections.Generic.List<Text> names)
+        private static void Place(List<Text> names)
         {
             if (names.Count == 0)
             {
