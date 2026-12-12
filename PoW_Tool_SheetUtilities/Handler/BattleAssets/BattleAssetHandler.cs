@@ -222,7 +222,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
                 }
 
                 entry.PopulateByGameAssetRow(new string[] { e.ToPatch, e.Type });
-                List<Request> updateReqs = entry.GetUpdateRequests();
+                List<Request> updateReqs = entry.GetUpdateRequests(MachineTranslator.TranslationManager.GetInstance());
                 foreach (Request req in updateReqs)
                 {
                     updateRequests.Add(req);

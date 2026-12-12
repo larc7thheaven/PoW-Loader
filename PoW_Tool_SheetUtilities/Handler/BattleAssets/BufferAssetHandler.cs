@@ -231,7 +231,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
                 }
 
                 entry.PopulateByGameAssetRow(bufferFilePath, data);
-                List<Request> updateReqs = entry.GetUpdateRequests();
+                List<Request> updateReqs = entry.GetUpdateRequests(MachineTranslator.TranslationManager.GetInstance());
                 foreach (Request req in updateReqs)
                 {
                     updateRequests.Add(req);

@@ -250,12 +250,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             };
         }
 
-        private string MachineTranslate(string text)
-        {
-            return MachineTranslator.TranslationManager.GetInstance().Translate(text, new string[0], new string[0], NewStandardizedTermLocator);
-        }
-
-        public List<Request> GenerateUpdateRequests(int row, ref int columnIndex)
+        public List<Request> GenerateUpdateRequests(int row, ref int columnIndex, ITranslationSource translations)
         {
             int start = columnIndex;
             columnIndex += ColumnCount();
@@ -275,7 +270,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 if (OriginalValue != NewOriginalValue)
                 {
                     //We get a new ML Translation and update the translation and the original
-                    Translation = MachineTranslate(NewOriginalValue);
+                    Translation = translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator);
                     updateRequests.Add(UpdateCellsRequest(row, start, new List<CellData> { TextCell(Translation), TextCell(NewOriginalValue) }, "userEnteredValue"));
                 }
             }
@@ -286,7 +281,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 if (!string.IsNullOrEmpty(NewOriginalValue) && string.IsNullOrEmpty(Translation))
                 {
                     MLTranslationAdded = true;
-                    Translation = Definition.AutoML ? MachineTranslate(NewOriginalValue) : OriginalValue;
+                    Translation = Definition.AutoML ? translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator) : OriginalValue;
                 }
 
                 if (OriginalValue != NewOriginalValue || MLTranslationAdded)
@@ -310,11 +305,11 @@ namespace PoW_Tool_SheetUtilities.Handler
                     }
 
                     //We check if there is a known translation for the new text (happens if they shuffle ids), if yes we update the translation
-                    string? knownTranslation = KnownTranslationHandler.GetInstance().GetKnownTranslation(OriginalValue);
+                    string knownTranslation = translations.GetKnownTranslation(NewOriginalValue);
                     if (knownTranslation != null)
                     {
                         Console.ForegroundColor = ConsoleColor.Blue;
-                        Console.WriteLine("Found known translation for \"" + OriginalValue + "\" => \"" + knownTranslation + "\" (Did the ids change?)");
+                        Console.WriteLine("Found known translation for \"" + NewOriginalValue + "\" => \"" + knownTranslation + "\" (Did the ids change?)");
                         Console.ForegroundColor = ConsoleColor.White;
                         Translation = knownTranslation;
                     }
@@ -336,7 +331,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             return updateRequests;
         }
 
-        public List<CellData> GenerateAppendCellData()
+        public List<CellData> GenerateAppendCellData(ITranslationSource translations)
         {
             if (Definition.VariableType == AssetVariableType.NoTranslate)
             {
@@ -344,12 +339,12 @@ namespace PoW_Tool_SheetUtilities.Handler
             }
             else if (Definition.VariableType == AssetVariableType.MachineTL)
             {
-                Translation = MachineTranslate(NewOriginalValue);
+                Translation = translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator);
                 return new List<CellData>() { TextCell(Translation, DoNotTouchColor), TextCell(NewOriginalValue, DoNotTouchColor) };
             }
             else
             {
-                Translation = Definition.AutoML ? MachineTranslate(NewOriginalValue) : OriginalValue;
+                Translation = Definition.AutoML ? translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator) : OriginalValue;
 
                 Color fColor = MTLColor;
                 if (string.IsNullOrEmpty(Translation) || Translation == "0" || (Definition.IsScriptField_FilterNoText && !IsStringContainsChineseCharacters(NewOriginalValue)))
@@ -486,7 +481,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 Variables[i].SetNewOriginal(row[columnIndex++]);
         }
 
-        public List<Request> GetUpdateRequests()
+        public List<Request> GetUpdateRequests(ITranslationSource translations)
         {
             List<Request> requests = new List<Request>();
             if (Row >= 1)
@@ -494,7 +489,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 int columnIndex = 0;
                 for (int i = 0; i < VariableDefinitions.Count; i++)
                 {
-                    List<Request> newReuests = Variables[i].GenerateUpdateRequests(Row, ref columnIndex);
+                    List<Request> newReuests = Variables[i].GenerateUpdateRequests(Row, ref columnIndex, translations);
                     foreach (Request req in newReuests)
                     {
                         requests.Add(req);
@@ -506,7 +501,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 List<CellData> cellData = new List<CellData>();
                 for (int i = 0; i < VariableDefinitions.Count; i++)
                 {
-                    List<CellData> newCellData = Variables[i].GenerateAppendCellData();
+                    List<CellData> newCellData = Variables[i].GenerateAppendCellData(translations);
                     foreach (CellData cd in newCellData)
                     {
                         cellData.Add(cd);
@@ -829,7 +824,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 }
 
                 entry.PopulateByGameAssetRow(data);
-                List<Request> updateReqs = entry.GetUpdateRequests();
+                List<Request> updateReqs = entry.GetUpdateRequests(MachineTranslator.TranslationManager.GetInstance());
                 foreach (Request req in updateReqs)
                 {
                     updateRequests.Add(req);

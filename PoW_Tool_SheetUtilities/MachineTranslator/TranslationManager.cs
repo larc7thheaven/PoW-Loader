@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace PoW_Tool_SheetUtilities.MachineTranslator
 {
-    internal class TranslationManager
+    internal class TranslationManager : ITranslationSource
     {
         private readonly List<ITranslator> Translators;
 
@@ -26,6 +26,16 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
             {
                 new DeepL()
             };
+        }
+
+        public string MachineTranslate(string text, string standardizedTerm)
+        {
+            return Translate(text, new string[0], new string[0], standardizedTerm);
+        }
+
+        public string GetKnownTranslation(string original)
+        {
+            return KnownTranslationHandler.GetInstance().GetKnownTranslation(original);
         }
 
         public string Translate(string original, string[] beforeContext, string[] afterContext, string standardizedTerm)
