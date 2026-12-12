@@ -265,15 +265,22 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
         private List<TranslationRequest> _Requests = new List<TranslationRequest>();
         public const int _MaxTranslationsPerPacket = 10;
 
-        public void AddTranslationRequest(ref TranslationRequest request)
+        /// <summary>
+        /// Queues a request without translating it; ForceTranslate sends the whole queue
+        /// as one packet. Lets bulk callers batch up to _MaxTranslationsPerPacket lines.
+        /// </summary>
+        public void QueueTranslationRequest(TranslationRequest request)
         {
             RequestListManipMutex.WaitOne();
             _Requests.Add(request);
             RequestListManipMutex.ReleaseMutex();
-            if (_Requests.Count >= _MaxTranslationsPerPacket)
-            {
-                ForceTranslate();
-            }
+        }
+
+        public string Translate(TranslationRequest request)
+        {
+            QueueTranslationRequest(request);
+            ForceTranslate().GetAwaiter().GetResult();
+            return request.TranslatedText;
         }
 
         private DateTime _LastTimeTranslated = DateTime.FromFileTimeUtc(0);
@@ -282,11 +289,11 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
         public async Task ForceTranslate()
         {
             double spanDiff = MaxDelaySeconds - MinDelaySeconds;
-            double waitIntervalMs = MaxDelaySeconds + (RandomNumbers.NextDouble() * spanDiff) * 1000;
-            double timeWeNeedToWait = waitIntervalMs - DateTime.Now.Subtract(_LastTimeTranslated).Milliseconds;
+            double waitIntervalMs = (MinDelaySeconds + RandomNumbers.NextDouble() * spanDiff) * 1000;
+            double timeWeNeedToWait = waitIntervalMs - DateTime.Now.Subtract(_LastTimeTranslated).TotalMilliseconds;
             if (timeWeNeedToWait > 0)
             {
-                Thread.Sleep((int)Math.Floor(timeWeNeedToWait));
+                await Task.Delay((int)Math.Floor(timeWeNeedToWait));
             }
 
             try

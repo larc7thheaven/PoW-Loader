@@ -2,9 +2,6 @@
 
 namespace PoW_Tool_SheetUtilities.MachineTranslator
 {
-    using System.Collections.Generic;
-    using System.Threading.Tasks;
-
     using Yandex.Translator;
 
     internal class YandexTranslator : ITranslator
@@ -25,22 +22,10 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
             _Translator = Yandex.Translator(api => api.ApiKey(_APIKey).Format(ApiDataFormat.Json));
         }
 
-        private List<TranslationRequest> _Requests = new List<TranslationRequest>();
-
-        public void AddTranslationRequest(ref TranslationRequest request)
+        public string Translate(TranslationRequest req)
         {
-            _Requests.Add(request);
-            Task t = ForceTranslate();
-            t.Wait();
-        }
-
-        public async Task ForceTranslate()
-        {
-            foreach (var req in _Requests)
-            {
-                req.TranslatedText = _Translator.Translate("zh-en", req.Text).Text;
-            }
-            _Requests.Clear();
+            req.TranslatedText = _Translator.Translate("zh-en", req.Text).Text;
+            return req.TranslatedText;
         }
 
         public bool IsUseable()

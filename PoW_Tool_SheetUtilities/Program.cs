@@ -197,41 +197,6 @@ namespace PoW_Tool_SheetUtilities
         }
 
 
-        private static void TestTranslation()
-        {
-            string PreContext = "凭你那点Cheap Tricks，也敢做我们的对手？哈哈哈！一边凉快去吧！";
-            string Text = "Earth Dragon Sect没教过你们礼数？";
-            string PostContext = "你⋯⋯什麽意思?";
-
-            DeepL_Website translator = new DeepL_Website();
-
-            while (true)
-            {
-                for (int i = 0; i < 150; ++i)
-                {
-                    var req = new TranslationRequest(Text, new string[] { PreContext }, new string[] { PostContext }, Text);
-                    translator.AddTranslationRequest(ref req);
-                }
-                Task t = translator.ForceTranslate();
-                t.Wait();
-            }
-        }
-
-        private static string TestRegexPattern = @"{ \\""BattleResultAddSecondaryGoal\\"" : \\"".*\\""}";
-        private static Regex TestRegex = new Regex(TestRegexPattern);
-
-        private static void TestRegexInput()
-        {
-            string testText = File.ReadAllText("RegexTestInput.txt");
-
-            var m = TestRegex.Match(testText);
-            while (m.Success)
-            {
-                Console.WriteLine(m.ToString());
-                m = m.NextMatch();
-            }
-        }
-
         private const string UsageText =
             "Usage: SheetUtilities [command] [options]\n" +
             "\n" +
