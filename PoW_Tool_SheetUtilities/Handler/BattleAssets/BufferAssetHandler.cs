@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
+namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
 {
     public class BufferAsset : AssetEntry
     {

@@ -3,11 +3,9 @@
 using Heluo;
 using Heluo.UI;
 
-using ModAPI;
-
 using UnityEngine;
 
-namespace PoW_ModAPI.ResourceRedirection
+namespace ModAPI
 {
     /*
     ImageLanguage (and WgBattleGameObject, used for the battle popups like Parry) only loads its language sprite if the Image has no sprite yet.

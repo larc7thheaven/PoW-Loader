@@ -88,7 +88,7 @@ namespace QoL
         public void Load()
         {
             _HM = new Harmony("QoL");
-            _HM.PatchAll();
+            HookPatcher.PatchHooks(_HM, typeof(QoLMod).Assembly, "QoL");
         }
 
         public void Unload()

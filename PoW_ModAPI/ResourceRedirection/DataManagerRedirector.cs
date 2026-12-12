@@ -16,13 +16,11 @@ using Heluo.Data;
 using Heluo.Resource;
 using Heluo.Utility;
 
-using ModAPI;
-
 using Newtonsoft.Json;
 
 using UnityEngine;
 
-namespace PoW_ModAPI.ResourceRedirection
+namespace ModAPI
 {
     /*
     The Datamanager class of the game reads the games own data files and generates the corresponding objects.
@@ -39,7 +37,7 @@ namespace PoW_ModAPI.ResourceRedirection
         {
             path = __instance.CheckPath(path);
 
-            bool forceSimplified = ModAPI.ModAPI.GetInstance().GetIsForcedSimplifiedChinese();
+            bool forceSimplified = ModAPI.GetInstance().GetIsForcedSimplifiedChinese();
             if (forceSimplified)
             {
                 path = path.Replace("/cht/", "/chs/");

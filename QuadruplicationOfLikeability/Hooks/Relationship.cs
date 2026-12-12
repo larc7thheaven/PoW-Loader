@@ -12,7 +12,7 @@ using QoL;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace PoW_QuadruplicationOfLikeability.Hooks
+namespace QoL.Hooks
 {
     public class Relationship
     {

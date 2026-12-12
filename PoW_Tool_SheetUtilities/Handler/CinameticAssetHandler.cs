@@ -205,6 +205,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             Console.WriteLine("Patching Cinematic files from " + cinameticFolder + " into " + outputFileDirectory);
             string[] files = Directory.GetFiles(cinameticFolder, "*.bytes");
 
+            List<string> invalidFiles = new List<string>();
             for (int i = 0; i < files.Length; i++)
             {
                 Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length;
@@ -219,15 +220,22 @@ namespace PoW_Tool_SheetUtilities.Handler
                 string outFilePath = filePath.Replace(cinameticFolder, outputFileDirectory);
                 outFilePath = outFilePath.Replace(".bytes", ".json");
 
-                //Checking if json is valid
+                //A broken override would break the cutscene, without one the game shows the original
                 if (!IsValidJson(data))
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("Invalid export JSON " + outFilePath);
+                    Console.WriteLine("Invalid export JSON, not written: " + outFilePath);
                     Console.ForegroundColor = ConsoleColor.White;
+                    invalidFiles.Add(outFilePath);
+                    continue;
                 }
 
                 File.WriteAllText(outFilePath, data);
+            }
+
+            if (invalidFiles.Count > 0)
+            {
+                throw new InvalidDataException(invalidFiles.Count + " cinematic file(s) were not exported because the patched JSON is invalid: " + string.Join(", ", invalidFiles));
             }
 
             Console.WriteLine("Done!");

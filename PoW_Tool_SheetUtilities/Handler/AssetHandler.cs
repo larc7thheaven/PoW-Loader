@@ -789,7 +789,6 @@ namespace PoW_Tool_SheetUtilities.Handler
             var updateRequests = new List<Request>();
             Console.WriteLine("Comparing with games version and calculating updates...");
             //Parse every line in the game asset file
-            System.IO.StreamReader reader = new System.IO.StreamReader(gameFilePath);
             string[] lines = File.ReadAllLines(gameFilePath);
 
             //Testing row count
@@ -799,9 +798,8 @@ namespace PoW_Tool_SheetUtilities.Handler
                 string[] data = line.Split('\t');
                 if (data.Length != VariableDefinitions.Count)
                 {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("CRITICAL: " + AssetName + " changed format!");
-                    Console.ForegroundColor = ConsoleColor.White;
+                    //Comparing anyway would write values into the wrong columns of the sheet
+                    throw new InvalidDataException(AssetName + " changed format: the game file has " + data.Length + " columns, the sheet definition " + VariableDefinitions.Count);
                 }
             }
             for (int i = 0; i < lines.Length; i++)

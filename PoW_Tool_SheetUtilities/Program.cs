@@ -90,8 +90,7 @@ namespace PoW_Tool_SheetUtilities
                     break;
 
                 default:
-                    Console.WriteLine("ERROR: Invalid option!");
-                    return;
+                    throw new ArgumentException("Unknown build target '" + target + "', use output or mod");
             }
 
             SpreadsheetUpdater.ExportToMod(outputFolder, sheetFilter);
@@ -329,41 +328,51 @@ namespace PoW_Tool_SheetUtilities
 
             var input = Console.ReadKey().KeyChar;
             Console.WriteLine("\r          \n");
-            switch (input)
+            int exitCode = 0;
+            try
             {
-                case '1':
-                    Console.WriteLine("Updating spreadsheets after game update...");
-                    UpdateSpreadsheets();
-                    break;
+                switch (input)
+                {
+                    case '1':
+                        Console.WriteLine("Updating spreadsheets after game update...");
+                        UpdateSpreadsheets();
+                        break;
 
-                case '2':
-                    Console.WriteLine("Building English Mod data from spreadsheets...");
-                    Export();
-                    break;
+                    case '2':
+                        Console.WriteLine("Building English Mod data from spreadsheets...");
+                        Export();
+                        break;
 
-                case '3':
-                    Console.WriteLine("Checking Asset Formats...");
-                    CheckAssetFormat();
-                    break;
+                    case '3':
+                        Console.WriteLine("Checking Asset Formats...");
+                        CheckAssetFormat();
+                        break;
 
-                case '4':
-                    Console.WriteLine("Getting Translation Stats...");
-                    GetTranslationStats();
-                    break;
+                    case '4':
+                        Console.WriteLine("Getting Translation Stats...");
+                        GetTranslationStats();
+                        break;
                 
-                case '5':
-                    Console.WriteLine("Exporting to CSV...");
-                    ExportTranslatedToCSV();
-                    break;
+                    case '5':
+                        Console.WriteLine("Exporting to CSV...");
+                        ExportTranslatedToCSV();
+                        break;
 
-                default:
-                    Console.WriteLine("ERROR: Invalid option!");
-                    break;
+                    default:
+                        Console.WriteLine("ERROR: Invalid option!");
+                        exitCode = 1;
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("ERROR: " + e.Message);
+                exitCode = 1;
             }
 
             Console.WriteLine("Finished! Press any button to exit...");
             Console.ReadKey();
-            return 0;
+            return exitCode;
         }
     }
 }
