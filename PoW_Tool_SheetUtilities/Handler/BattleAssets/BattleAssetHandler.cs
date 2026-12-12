@@ -70,7 +70,6 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
             Match m = _BattleResultChangeWinTipRegex.Match(data);
             while (m.Success)
             {
-                //Console.WriteLine("----------");
                 patchables.Add(new ToPatchInstance(m.Groups[1].Value, "WinTipChange"));
 
                 m = m.NextMatch();
@@ -79,7 +78,6 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
             m = BattleResultChangeLoseTipRegex.Match(data);
             while (m.Success)
             {
-                //Console.WriteLine("----------");
                 patchables.Add(new ToPatchInstance(m.Groups[1].Value, "LoseTipChange"));
 
                 m = m.NextMatch();
@@ -88,7 +86,6 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
             m = BattleResultAddSecondaryGoalRegex.Match(data);
             while (m.Success)
             {
-                //Console.WriteLine("----------");
                 patchables.Add(new ToPatchInstance(m.Groups[2].Value, "AddSecondaryGoal"));
 
                 m = m.NextMatch();
