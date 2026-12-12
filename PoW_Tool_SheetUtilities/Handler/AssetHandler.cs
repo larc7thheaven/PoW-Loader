@@ -650,24 +650,22 @@ namespace PoW_Tool_SheetUtilities.Handler
             {
                 Directory.CreateDirectory(outDirectory);
             }
-            //Resetting file
-            File.WriteAllText(outFilePath, "");
 
             //Getting all Sheet entries and dumping them into output text asset in right format
             Console.WriteLine("Extracting to " + FilePathWithoutExtension + OutputExtension);
-            StreamWriter sw = File.AppendText(outFilePath);
-
-            if (values != null && values.Count > 0)
+            using (StreamWriter sw = File.CreateText(outFilePath))
             {
-                foreach (var row in values)
+                if (values != null && values.Count > 0)
                 {
-                    AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
-                    thisEntry.PopulateBySheetRow(row);
-                    thisEntry.AppendToFile(sw);
+                    foreach (var row in values)
+                    {
+                        AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
+                        thisEntry.PopulateBySheetRow(row);
+                        thisEntry.AppendToFile(sw);
+                    }
                 }
-            }
 
-            sw.Close();
+            }
         }
 
         /// <summary>Whether ExportTranslatedLinesToCSV can export this asset.</summary>
@@ -694,49 +692,46 @@ namespace PoW_Tool_SheetUtilities.Handler
 	        {
 		        Directory.CreateDirectory(outDirectory);
 	        }
-	        //Resetting file
-	        File.WriteAllText(outFilePath, "");
 
 	        //Getting all Sheet entries and dumping them into output text asset in right format
 	        Console.WriteLine("Extracting to " + FilePathWithoutExtension  + ".csv");
-	        StreamWriter sw = File.AppendText(outFilePath);
-
-
-            //Write header
-
-            sw.Write("Translated");
-            sw.Write('\t');
-            sw.Write("Original");
-            
-            sw.Write('\n');
-
-            if (values != null && values.Count > 0)
+	        using (StreamWriter sw = File.CreateText(outFilePath))
 	        {
-		        for (int gridI = 0; gridI < grid.Count; gridI++)
-		        {
-                    var gridData = grid[gridI];
-			        //For each row
-			        for (int rowI = 0; rowI < values.Count; rowI++)
-			        {
-                        var row = gridData.RowData[rowI];
+                //Write header
+
+                sw.Write("Translated");
+                sw.Write('\t');
+                sw.Write("Original");
+            
+                sw.Write('\n');
+
+                if (values != null && values.Count > 0)
+    	        {
+    		        for (int gridI = 0; gridI < grid.Count; gridI++)
+    		        {
+                        var gridData = grid[gridI];
+    			        //For each row
+    			        for (int rowI = 0; rowI < values.Count; rowI++)
+    			        {
+                            var row = gridData.RowData[rowI];
 				        
 
-				        SheetCellWithColor[] rowRaw = new SheetCellWithColor[row.Values.Count];
-				        for (int i = 0; i < row.Values.Count; i++)
-				        {
-					        rowRaw[i] = new SheetCellWithColor(row.Values[i]);
-				        }
+    				        SheetCellWithColor[] rowRaw = new SheetCellWithColor[row.Values.Count];
+    				        for (int i = 0; i < row.Values.Count; i++)
+    				        {
+    					        rowRaw[i] = new SheetCellWithColor(row.Values[i]);
+    				        }
 
 
-                        var rowValues = values[rowI];
-                        AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
-                        thisEntry.PopulateBySheetRow(rowValues);
-                        thisEntry.AppendToCSV(sw, rowRaw, acceptableColors);
-			        }
-		        }
+                            var rowValues = values[rowI];
+                            AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
+                            thisEntry.PopulateBySheetRow(rowValues);
+                            thisEntry.AppendToCSV(sw, rowRaw, acceptableColors);
+    			        }
+    		        }
+    	        }
+
 	        }
-
-	        sw.Close();
         }
 
         public void HandleUpdateRequests(List<Request> updateRequests)

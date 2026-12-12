@@ -116,76 +116,74 @@ namespace PoW_Tool_SheetUtilities.Handler.TextAssets
             {
                 Directory.CreateDirectory(outDirectory);
             }
-            //Resetting file
-            File.WriteAllText(outFilePath, "");
 
             Console.WriteLine("Extracting to " + FilePathWithoutExtension + ".csv");
-            StreamWriter sw = File.AppendText(outFilePath);
-
-            //Write header
-            sw.Write("Translated");
-            sw.Write('\t');
-            sw.Write("Original");
-
-            sw.Write('\n');
-
-            int lastRow = GetLastContentRow();
-            for (int startRow = 2; startRow <= lastRow; startRow += ChunkRows)
+            using (StreamWriter sw = File.CreateText(outFilePath))
             {
-                int endRow = Math.Min(startRow + ChunkRows - 1, lastRow);
-                Console.WriteLine("    Rows " + startRow + " - " + endRow + " of " + lastRow);
+                //Write header
+                sw.Write("Translated");
+                sw.Write('\t');
+                sw.Write("Original");
 
-                SpreadsheetsResource.GetRequest request2 = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Get(SheetId);
-                request2.Ranges = "A" + startRow + ":O" + endRow;
-                request2.IncludeGridData = true;
-                Spreadsheet sheet = request2.Execute();
-                IList<GridData> grid = sheet.Sheets[0].Data;
+                sw.Write('\n');
 
-                if (values != null && values.Count > 0)
+                int lastRow = GetLastContentRow();
+                for (int startRow = 2; startRow <= lastRow; startRow += ChunkRows)
                 {
-                    for (int gridI = 0; gridI < grid.Count; gridI++)
+                    int endRow = Math.Min(startRow + ChunkRows - 1, lastRow);
+                    Console.WriteLine("    Rows " + startRow + " - " + endRow + " of " + lastRow);
+
+                    SpreadsheetsResource.GetRequest request2 = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Get(SheetId);
+                    request2.Ranges = "A" + startRow + ":O" + endRow;
+                    request2.IncludeGridData = true;
+                    Spreadsheet sheet = request2.Execute();
+                    IList<GridData> grid = sheet.Sheets[0].Data;
+
+                    if (values != null && values.Count > 0)
                     {
-                        var gridData = grid[gridI];
-                        if (gridData.RowData == null)
+                        for (int gridI = 0; gridI < grid.Count; gridI++)
                         {
-                            continue;
-                        }
-
-                        //For each row
-                        for (int rowI = 0; rowI < gridData.RowData.Count; rowI++)
-                        {
-                            var row = gridData.RowData[rowI];
-                            if (row.Values == null)
+                            var gridData = grid[gridI];
+                            if (gridData.RowData == null)
                             {
                                 continue;
                             }
 
-                            SheetCellWithColor[] rowRaw = new SheetCellWithColor[row.Values.Count];
-                            for (int i = 0; i < row.Values.Count; i++)
+                            //For each row
+                            for (int rowI = 0; rowI < gridData.RowData.Count; rowI++)
                             {
-                                rowRaw[i] = new SheetCellWithColor(row.Values[i]);
-                            }
+                                var row = gridData.RowData[rowI];
+                                if (row.Values == null)
+                                {
+                                    continue;
+                                }
 
-                            //Index into the values of A2:O, derived from the absolute sheet row instead of a running
-                            //counter so a skipped row cannot shift every following line onto the wrong original
-                            int valueIndex = (gridData.StartRow ?? (startRow - 1)) + rowI - 1;
-                            if (valueIndex < 0 || valueIndex >= values.Count)
-                            {
-                                continue;
-                            }
+                                SheetCellWithColor[] rowRaw = new SheetCellWithColor[row.Values.Count];
+                                for (int i = 0; i < row.Values.Count; i++)
+                                {
+                                    rowRaw[i] = new SheetCellWithColor(row.Values[i]);
+                                }
 
-                            var rowValues = values[valueIndex];
-                            AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
-                            thisEntry.PopulateBySheetRow(rowValues);
-                            thisEntry.AppendToCSV(sw, rowRaw, acceptableColors);
+                                //Index into the values of A2:O, derived from the absolute sheet row instead of a running
+                                //counter so a skipped row cannot shift every following line onto the wrong original
+                                int valueIndex = (gridData.StartRow ?? (startRow - 1)) + rowI - 1;
+                                if (valueIndex < 0 || valueIndex >= values.Count)
+                                {
+                                    continue;
+                                }
+
+                                var rowValues = values[valueIndex];
+                                AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
+                                thisEntry.PopulateBySheetRow(rowValues);
+                                thisEntry.AppendToCSV(sw, rowRaw, acceptableColors);
+                            }
                         }
                     }
+
+                    Thread.Sleep(3000);
                 }
 
-                Thread.Sleep(3000);
             }
-
-            sw.Close();
         }
 
         

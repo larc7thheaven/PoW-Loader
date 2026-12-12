@@ -32,35 +32,36 @@ namespace PoW_Tool_SheetUtilities
             int variableAmount = 0;
 
             string[] exampleEntry = null;
-            System.IO.StreamReader reader = new System.IO.StreamReader(filePath);
-            while ((line = reader.ReadLine()) != null)
+            using (StreamReader reader = new StreamReader(filePath))
             {
-                string[] data = line.Split('\t');
-                variableAmount = data.Length;
-                if (exampleEntry == null)
+                while ((line = reader.ReadLine()) != null)
                 {
-                    exampleEntry = new string[variableAmount];
-                }
-                for (int i = 0; i < variableAmount; i++)
-                {
-                    if (!string.IsNullOrEmpty(data[i]) && (string.IsNullOrEmpty(exampleEntry[i]) || exampleEntry[i] == "0" || data[i].Length > exampleEntry[i].Length))
+                    string[] data = line.Split('\t');
+                    variableAmount = data.Length;
+                    if (exampleEntry == null)
                     {
-                        exampleEntry[i] = data[i];
+                        exampleEntry = new string[variableAmount];
+                    }
+                    for (int i = 0; i < variableAmount; i++)
+                    {
+                        if (!string.IsNullOrEmpty(data[i]) && (string.IsNullOrEmpty(exampleEntry[i]) || exampleEntry[i] == "0" || data[i].Length > exampleEntry[i].Length))
+                        {
+                            exampleEntry[i] = data[i];
+                        }
                     }
                 }
-            }
 
-            if (exampleEntry != null)
-            {
-                Console.WriteLine("Variable count: " + variableAmount);
-                Console.WriteLine("Example values (this is not an existing entry, but glued together so all values are as representative as possible): ");
-                for (int i = 0; i < variableAmount; i++)
+                if (exampleEntry != null)
                 {
-                    Console.WriteLine("\t\t" + i + ": " + exampleEntry[i]);
+                    Console.WriteLine("Variable count: " + variableAmount);
+                    Console.WriteLine("Example values (this is not an existing entry, but glued together so all values are as representative as possible): ");
+                    for (int i = 0; i < variableAmount; i++)
+                    {
+                        Console.WriteLine("\t\t" + i + ": " + exampleEntry[i]);
+                    }
                 }
-            }
 
-            reader.Close();
+            }
         }
 
         private static void Export(string target = null, string sheetFilter = null)

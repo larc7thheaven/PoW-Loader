@@ -128,43 +128,41 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
             {
                 Directory.CreateDirectory(outDirectory);
             }
-            //Resetting file
-            File.WriteAllText(mergeFilePath, "");
 
             string scheduleRelativeFolderPath = Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "battle" + Path.DirectorySeparatorChar + "buffer";
             string bufferFolderPath = outRootPath + Path.DirectorySeparatorChar + scheduleRelativeFolderPath;
 
             //Getting all Sheet entries and dumping them into Talk.txt in right format
             Console.WriteLine("Extracting to " + FilePathWithoutExtension + OutputExtension + " and the buffer folder");
-            StreamWriter mergeFileWriter = File.AppendText(mergeFilePath);
-
-            if (values != null && values.Count > 0)
+            using (StreamWriter mergeFileWriter = File.CreateText(mergeFilePath))
             {
-                foreach (var row in values)
+                if (values != null && values.Count > 0)
                 {
-                    BufferAsset thisEntry = new BufferAsset(VariableDefinitions);
-                    thisEntry.PopulateBySheetRow(row);
-
-                    //Writing to merge file
-                    thisEntry.AppendToFile(mergeFileWriter);
-
-                    //Writting to .json file
-                    string fileName = thisEntry.Variables[0].OriginalValue;
-                    string filePath = bufferFolderPath + Path.DirectorySeparatorChar + fileName;
-                    outDirectory = Path.GetDirectoryName(filePath);
-                    if (!Directory.Exists(outDirectory))
+                    foreach (var row in values)
                     {
-                        Directory.CreateDirectory(outDirectory);
+                        BufferAsset thisEntry = new BufferAsset(VariableDefinitions);
+                        thisEntry.PopulateBySheetRow(row);
+
+                        //Writing to merge file
+                        thisEntry.AppendToFile(mergeFileWriter);
+
+                        //Writting to .json file
+                        string fileName = thisEntry.Variables[0].OriginalValue;
+                        string filePath = bufferFolderPath + Path.DirectorySeparatorChar + fileName;
+                        outDirectory = Path.GetDirectoryName(filePath);
+                        if (!Directory.Exists(outDirectory))
+                        {
+                            Directory.CreateDirectory(outDirectory);
+                        }
+
+                        using (StreamWriter scheduleFileWriter = File.CreateText(filePath))
+                        {
+                            thisEntry.AppendToFile(scheduleFileWriter);
+                        }
                     }
-
-                    File.WriteAllText(filePath, "");
-                    StreamWriter scheduleFileWriter = File.AppendText(filePath);
-                    thisEntry.AppendToFile(scheduleFileWriter);
-                    scheduleFileWriter.Close();
                 }
-            }
 
-            mergeFileWriter.Close();
+            }
         }
 
         public override void UpdateSheetFromGameFile(string inputFolder)
