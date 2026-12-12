@@ -62,21 +62,10 @@ namespace EnglishPatch
 
         public void Load()
         {
-            ModAPI.ModAPI.GetInstance().ResourceRedirector.AddRessourceFolder("ModResources" + Path.DirectorySeparatorChar + "EnglishTranslate");
+            ModAPI.ModAPI.GetInstance().ResourceRedirector.AddResourceFolder("ModResources" + Path.DirectorySeparatorChar + "EnglishTranslate");
 
             _HM = new Harmony("EnglishPatch");
-            //Patching hook by hook, so one hook broken by a game update does not stop all the others
-            foreach (System.Type type in AccessTools.GetTypesFromAssembly(typeof(EnglishPatch).Assembly))
-            {
-                try
-                {
-                    _HM.CreateClassProcessor(type).Patch();
-                }
-                catch (System.Exception e)
-                {
-                    UnityEngine.Debug.LogError("[EnglishPatch] Could not apply hook " + type.FullName + ": " + e.Message);
-                }
-            }
+            ModAPI.HookPatcher.PatchHooks(_HM, typeof(EnglishPatch).Assembly, "EnglishPatch");
         }
 
         public void Unload()
