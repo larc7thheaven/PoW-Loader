@@ -76,6 +76,12 @@ namespace ModAPI
             return PathRedirections.TryGetValue(NormalizePath(path), out List<string> roots) ? roots : new List<string>();
         }
 
+        [Obsolete("Use AddResourceFolder")]
+        public void AddRessourceFolder(string path)
+        {
+            AddResourceFolder(path);
+        }
+
         [Obsolete("Use HasRedirect")]
         public bool ExistsRedirect(string path)
         {
@@ -118,7 +124,7 @@ namespace ModAPI
 
             string extension = Path.GetExtension(path);
             string variant = path.Substring(0, path.Length - extension.Length) + "_" + ImageVariant + extension;
-            return ExistsRedirect(variant) ? variant : path;
+            return HasRedirect(variant) ? variant : path;
         }
 
         private Texture2D ReadTexture(string path)
@@ -147,7 +153,7 @@ namespace ModAPI
                 return cached as T;
             }
 
-            if (!ExistsRedirect(path))
+            if (!HasRedirect(path))
             {
                 return default;
             }
@@ -388,7 +394,7 @@ namespace ModAPI
 
         /// <summary>
         /// Adds all files including files in subfolders in a directory to the redirect list. Paths
-        /// from the given directory must be equivilant to the paths inside the game files. If the
+        /// from the given directory must be equivalent to the paths inside the game files. If the
         /// same file exists more than once the LAST registered one will be remembered. If the game
         /// tries to read a file that has a redirection setup, we will redirect the load to our own file.
         /// Example: If we registered "ModResources\Translate" and "Config\chs\Battle\Buffer\a.json"
@@ -396,13 +402,13 @@ namespace ModAPI
         /// "Config\chs\Battle\Buffer\a.json" from the game files it will be redirected to "GamePath\ModResources\Translate\Config\chs\Battle\Buffer\a.json".
         /// </summary>
         /// <param name="path">Relative path to game root folder</param>
-        public void AddRessourceFolder(string path)
+        public void AddResourceFolder(string path)
         {
             string absolutePath = Paths.GameRootPath + Path.DirectorySeparatorChar + path;
             if (Directory.Exists(absolutePath))
             {
                 // This path is a valid directory
-                UnityEngine.Debug.Log("[ResourceRedirectManager] Adding Ressource Folder " + absolutePath + " as " + path);
+                UnityEngine.Debug.Log("[ResourceRedirectManager] Adding resource folder " + absolutePath + " as " + path);
                 _AddedFileCount = 0;
                 AddDirectoryToPathRedirection(path, "");
                 UnityEngine.Debug.Log("[ResourceRedirectManager] Added " + _AddedFileCount + " redirects from " + path);
@@ -449,7 +455,7 @@ namespace ModAPI
             path = path.Replace("\\", "/");
             rootPath = rootPath.Replace("\\", "/");
 
-            //Not logging every file here, with thousands of files that slowed down the start and flooded the log. AddRessourceFolder logs the total.
+            //Not logging every file here, with thousands of files that slowed down the start and flooded the log. AddResourceFolder logs the total.
             _AddedFileCount++;
             if (PathRedirections.TryGetValue(path, out List<string> roots))
             {

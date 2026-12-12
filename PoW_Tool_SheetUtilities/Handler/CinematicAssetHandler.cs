@@ -9,12 +9,12 @@ using System.Text.RegularExpressions;
 
 namespace PoW_Tool_SheetUtilities.Handler
 {
-    internal class CinameticAssetHandler : AssetHandler
+    internal class CinematicAssetHandler : AssetHandler
     {
-        public CinameticAssetHandler()
+        public CinematicAssetHandler()
         {
             SheetId = "1MENoj_ycnHNAjFAo64RJru4YY80Bhxo9Z2lqgUPCwkc";
-            AssetName = "Cinametics";
+            AssetName = "Cinametics"; // Spelled like the tab in the translation spreadsheet
             SheetRange = "A2:C";
             FilePathWithoutExtension = "";
             OutputExtension = ".json";

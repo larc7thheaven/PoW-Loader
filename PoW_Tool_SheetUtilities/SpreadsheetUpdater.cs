@@ -18,7 +18,7 @@ namespace PoW_Tool_SheetUtilities
             new MantraAssetHandler(),
             new BufferAssetHandler(),
             new AdjustmentAssetHandler(),
-            new CinameticAssetHandler(),
+            new CinematicAssetHandler(),
             new NoteDescriptionAssetHandler(),
             new GameFormulaAssetHandler(),
             new HelpAssetHandler(),

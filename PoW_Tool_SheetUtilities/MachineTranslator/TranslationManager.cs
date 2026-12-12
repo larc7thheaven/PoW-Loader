@@ -33,9 +33,10 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
             return Translate(text, new string[0], new string[0], standardizedTerm);
         }
 
+        //null when there is no known translation
         public string GetKnownTranslation(string original)
         {
-            return KnownTranslationHandler.GetInstance().GetKnownTranslation(original);
+            return KnownTranslationHandler.GetInstance().TryGetKnownTranslation(original, out string translation) ? translation : null;
         }
 
         public string Translate(string original, string[] beforeContext, string[] afterContext, string standardizedTerm)
@@ -46,8 +47,7 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
             }
 
             //We check if a known translation is available
-            string? knownTranslation = KnownTranslationHandler.GetInstance().GetKnownTranslation(original);
-            if (knownTranslation != null)
+            if (KnownTranslationHandler.GetInstance().TryGetKnownTranslation(original, out string knownTranslation))
                 return knownTranslation;
 
             //We MTL it

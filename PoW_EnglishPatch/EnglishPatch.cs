@@ -62,7 +62,7 @@ namespace EnglishPatch
 
         public void Load()
         {
-            ModAPI.ModAPI.GetInstance().ResourceRedirector.AddRessourceFolder("ModResources" + Path.DirectorySeparatorChar + "EnglishTranslate");
+            ModAPI.ModAPI.GetInstance().ResourceRedirector.AddResourceFolder("ModResources" + Path.DirectorySeparatorChar + "EnglishTranslate");
 
             _HM = new Harmony("EnglishPatch");
             ModAPI.HookPatcher.PatchHooks(_HM, typeof(EnglishPatch).Assembly, "EnglishPatch");
