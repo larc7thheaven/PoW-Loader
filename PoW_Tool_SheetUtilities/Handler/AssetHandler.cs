@@ -675,6 +675,9 @@ namespace PoW_Tool_SheetUtilities.Handler
             sw.Close();
         }
 
+        /// <summary>Whether ExportTranslatedLinesToCSV can export this asset.</summary>
+        public virtual bool SupportsCsvExport => true;
+
         public virtual void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
         {
 	        string outFilePath = outPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".csv";

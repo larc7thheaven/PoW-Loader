@@ -234,8 +234,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             Console.WriteLine("");
         }
 
-        public override void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
-        {
-        }
+        //Rows of this asset are patches, not one line per sheet row, so there is no CSV layout for them
+        public override bool SupportsCsvExport => false;
     }
 }

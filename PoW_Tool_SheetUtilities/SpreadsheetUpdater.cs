@@ -158,6 +158,12 @@ namespace PoW_Tool_SheetUtilities
             List<AssetHandler> handlers = SelectHandlers(sheetFilter);
             foreach (AssetHandler handler in handlers)
             {
+                if (!handler.SupportsCsvExport)
+                {
+                    Console.WriteLine("Skipping " + handler.AssetName + ": CSV export is not supported for this asset");
+                    continue;
+                }
+
                 bool success = false;
                 while (!success)
                 {
