@@ -601,7 +601,7 @@ namespace PoW_Tool_SheetUtilities.Handler
         }
     }
 
-    public class AssetHandler : IFileHandler
+    public class AssetHandler
     {
         public List<AssetVariableDefinition> VariableDefinitions = new List<AssetVariableDefinition>();
         public string SheetId;

@@ -10,15 +10,8 @@
     <OutputPath>..\Output\Tools\SheetUtilities\</OutputPath>
   </PropertyGroup>
 
-  <!-- Unfinished or replaced handlers and translators that are not part of the tool -->
+  <!-- Translators that are not part of the tool -->
   <ItemGroup>
-    <Compile Remove="Handler\TextAssets\AnimationMappingAssetHandler.cs" />
-    <Compile Remove="Handler\TextAssets\BattleEventCubeAssetHandler.cs" />
-    <Compile Remove="Handler\TextAssets\BattleGridAssetHandler.cs" />
-    <Compile Remove="Handler\TextAssets\BattlePortraitVoiceAssetHandler.cs" />
-    <Compile Remove="Handler\TextAssets\BufferTableAssetHandler.cs" />
-    <Compile Remove="Handler\TextAssets\CuisineAssetHandler.cs" />
-    <Compile Remove="Handler\TextAssets\NpcVoiceAssetHandler.cs" />
     <Compile Remove="MachineTranslator\BingTranslator.cs" />
     <Compile Remove="MachineTranslator\GoogleTranslator.cs" />
   </ItemGroup>
