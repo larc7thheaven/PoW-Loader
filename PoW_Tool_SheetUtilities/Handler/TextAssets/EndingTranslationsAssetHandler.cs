@@ -1,8 +1,6 @@
 ﻿using Google.Apis.Sheets.v4;
 using Google.Apis.Sheets.v4.Data;
 
-using PoW_Tool_SheetUtilities.MachineTranslator;
-
 using System;
 using System.Collections.Generic;
 using System.IO;

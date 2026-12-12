@@ -520,3 +520,5 @@ Output/Tools/SheetUtilities/RegexTestInput.txt
 
 # Dev tools build output (not part of the release)
 Output/DevTools/
+.desloppify/
+scorecard.png
