@@ -39,13 +39,13 @@ namespace QoL
 
         public static QoLMod GetInstance()
         {
-            if (!Chainloader.PluginInfos.TryGetValue("plugins.quadruplicationoflikeability", out PluginInfo info))
+            //Only called from QoL's own hooks, which exist only while QoL is loaded
+            if (!Chainloader.PluginInfos.TryGetValue("plugins.quadruplicationoflikeability", out PluginInfo info) || !(info.Instance is QoLMod qol))
             {
-                Debug.LogError("[QoL] Tried to obtain QoL Instance but it was not loaded!");
-                return null;
+                throw new System.InvalidOperationException("Tried to obtain the QoL instance but QoL is not loaded");
             }
 
-            return info.Instance as QoLMod;
+            return qol;
         }
 
         public float GetBattleMovementSpeed()

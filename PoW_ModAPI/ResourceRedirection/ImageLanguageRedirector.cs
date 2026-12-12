@@ -24,7 +24,7 @@ namespace ModAPI
 
             string path = $"{imageLanguage.path}/{imageLanguage.spritename}_{GameConfig.Language}.png";
             var resourceRedirector = ResourceRedirectManager.GetInstance();
-            if (!resourceRedirector.ExistsRedirect(path))
+            if (!resourceRedirector.HasRedirect(path))
             {
                 return;
             }

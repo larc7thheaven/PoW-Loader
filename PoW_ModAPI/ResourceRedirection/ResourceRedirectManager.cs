@@ -50,21 +50,45 @@ namespace ModAPI
             return path;
         }
 
-        public bool ExistsRedirect(string path)
+        //A redirect maps a game asset path to the mod folders (roots, e.g. "ModResources/EnglishTranslate") that have a
+        //file for it, in the order they were added; the last one wins for whole files.
+        public bool HasRedirect(string path)
         {
             return PathRedirections.ContainsKey(NormalizePath(path));
         }
 
-        public string GetRedirect(string path)
+        //The mod folder whose file replaces the asset, false when no mod has one
+        public bool TryGetRedirectRoot(string path, out string root)
         {
-            if (PathRedirections.TryGetValue(NormalizePath(path), out List<string> result) && result.Count > 0)
+            if (PathRedirections.TryGetValue(NormalizePath(path), out List<string> roots) && roots.Count > 0)
             {
-                return result[result.Count - 1];
+                root = roots[roots.Count - 1];
+                return true;
             }
 
-            return string.Empty;
+            root = null;
+            return false;
         }
 
+        //Every mod folder that has a file for the asset, in load order; empty when none has
+        public List<string> GetRedirectRoots(string path)
+        {
+            return PathRedirections.TryGetValue(NormalizePath(path), out List<string> roots) ? roots : new List<string>();
+        }
+
+        [Obsolete("Use HasRedirect")]
+        public bool ExistsRedirect(string path)
+        {
+            return HasRedirect(path);
+        }
+
+        [Obsolete("Use TryGetRedirectRoot; this returns the mod root folder, string.Empty when there is none")]
+        public string GetRedirect(string path)
+        {
+            return TryGetRedirectRoot(path, out string root) ? root : string.Empty;
+        }
+
+        [Obsolete("Use GetRedirectRoots; this returns null when there is no redirect")]
         public List<string> GetAllRedirects(string path)
         {
             PathRedirections.TryGetValue(NormalizePath(path), out List<string> result);
@@ -73,7 +97,11 @@ namespace ModAPI
 
         private string GetRedirectedFilePath(string path)
         {
-            return Paths.GameRootPath + Path.DirectorySeparatorChar + GetRedirect(path) + Path.DirectorySeparatorChar + path;
+            if (!TryGetRedirectRoot(path, out string root))
+            {
+                throw new FileNotFoundException("No mod has a file for " + path, path);
+            }
+            return Paths.GameRootPath + Path.DirectorySeparatorChar + root + Path.DirectorySeparatorChar + path;
         }
 
         //A variant of the images to use where a mod has one, set by a mod before the images are loaded (empty: none).
@@ -186,7 +214,7 @@ namespace ModAPI
         //Resolves the redirect path for a sprite used inside a prefab. Prefers the path the game bundles told us, falls back to our own files by name.
         private string GetPrefabImagePath(string imageFileName)
         {
-            if (assetNameToPath.TryGetValue(imageFileName, out string path) && ExistsRedirect(path))
+            if (assetNameToPath.TryGetValue(imageFileName, out string path) && HasRedirect(path))
             {
                 return path;
             }
@@ -209,8 +237,8 @@ namespace ModAPI
         {
             string path = NormalizePath(context.Parameters.Name);
 
-            string rootRedirect = GetRedirect(path);
-            if (string.IsNullOrEmpty(rootRedirect) || _ForceOriginalNextLoad) //_ForceOriginalNextLoad is resetted in AssetLoaded hook
+            //_ForceOriginalNextLoad is reset in the AssetLoaded hook and by EndForceOriginalLoad (DataManagerRedirector)
+            if (_ForceOriginalNextLoad || !HasRedirect(path))
             {
                 context.Complete(false, false, false);
                 return;

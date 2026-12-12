@@ -75,13 +75,13 @@ namespace ModAPI
 
         public static ModAPI GetInstance()
         {
-            if (!Chainloader.PluginInfos.ContainsKey("plugins.modapi"))
+            //Every mod using ModAPI declares it as a hard dependency, so it is always loaded first
+            if (!Chainloader.PluginInfos.TryGetValue("plugins.modapi", out PluginInfo info) || !(info.Instance is ModAPI modAPI))
             {
-                Debug.LogError("[ModAPI] Tried to obtain ModAPI Instance but it was not loaded!");
-                return null;
+                throw new System.InvalidOperationException("Tried to obtain the ModAPI instance but ModAPI is not loaded");
             }
 
-            return Chainloader.PluginInfos["plugins.modapi"].Instance as ModAPI;
+            return modAPI;
         }
 
         private Harmony _HM;
