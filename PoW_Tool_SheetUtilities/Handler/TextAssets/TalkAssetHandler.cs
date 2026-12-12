@@ -84,7 +84,7 @@ namespace PoW_Tool_SheetUtilities.Handler.TextAssets
         //The chunk count follows the actual row count: a hardcoded one silently dropped every row past 70002.
         private const int ChunkRows = 10000;
 
-        public override void GetTranslationStats(ref List<TranslationStatEntry> stats)
+        public override void GetTranslationStats(List<TranslationStatEntry> stats)
         {
             Console.WriteLine("Calculating Translation Statistic for " + AssetName);
             int lastRow = GetLastContentRow();
@@ -97,11 +97,11 @@ namespace PoW_Tool_SheetUtilities.Handler.TextAssets
                 request.Ranges = "A" + startRow + ":O" + endRow;
                 request.IncludeGridData = true;
                 Spreadsheet sheet = request.Execute();
-                AccumulateTranslationStats(sheet.Sheets[0].Data, ref stats);
+                AccumulateTranslationStats(sheet.Sheets[0].Data, stats);
             }
         }
 
-        public override void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors)
+        public override void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
         {
             string outFilePath = outPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".csv";
             Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
@@ -177,7 +177,7 @@ namespace PoW_Tool_SheetUtilities.Handler.TextAssets
                             var rowValues = values[valueIndex];
                             AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
                             thisEntry.PopulateBySheetRow(rowValues);
-                            thisEntry.AppendToCSV(sw, thisEntry, rowRaw, ref acceptableColors);
+                            thisEntry.AppendToCSV(sw, rowRaw, acceptableColors);
                         }
                     }
                 }

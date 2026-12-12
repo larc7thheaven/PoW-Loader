@@ -25,9 +25,6 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
             Translators = new List<ITranslator>
             {
                 new DeepL()
-               // new YandexTranslator()
-                //new GoogleTranslator()
-                //new BingTranslator()
             };
         }
 

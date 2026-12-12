@@ -230,10 +230,10 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
 
                 if (updateRequests.Count >= 10)
                 {
-                    HandleUpdateRequests(ref updateRequests);
+                    HandleUpdateRequests(updateRequests);
                 }
             }
-            HandleUpdateRequests(ref updateRequests);
+            HandleUpdateRequests(updateRequests);
         }
 
         public override void BuildGameDataFromSheet(string outRootPath)
@@ -322,7 +322,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
             Console.WriteLine("");
         }
 
-        public override void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors)
+        public override void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
         {
         }
     }

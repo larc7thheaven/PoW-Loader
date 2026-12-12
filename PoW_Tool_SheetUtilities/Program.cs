@@ -164,7 +164,7 @@ namespace PoW_Tool_SheetUtilities
             };
             stats.Add(unknownStats);
 
-            SpreadsheetUpdater.GetTranslationStats(ref stats, sheetFilter);
+            SpreadsheetUpdater.GetTranslationStats(stats, sheetFilter);
 
             Console.WriteLine("");
             int totalLines = 0;
@@ -193,7 +193,7 @@ namespace PoW_Tool_SheetUtilities
 
             string workingDirectory = Environment.CurrentDirectory;
             string outPath = workingDirectory + Path.DirectorySeparatorChar + "ExportOutput";
-            SpreadsheetUpdater.ExportTranslatedLinesToCSV(outPath, ref acceptableColors, sheetFilter);
+            SpreadsheetUpdater.ExportTranslatedLinesToCSV(outPath, acceptableColors, sheetFilter);
         }
 
 

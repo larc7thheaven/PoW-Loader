@@ -395,7 +395,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             return wordCount;
         }
 
-        public bool IsTranslated(SheetCellWithColor[] rowRaw, ref int columnIndex, ref List<Color> acceptableColors)
+        public bool IsTranslated(SheetCellWithColor[] rowRaw, ref int columnIndex, List<Color> acceptableColors)
         {
             int start = columnIndex;
             columnIndex += ColumnCount();
@@ -413,7 +413,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             return false;
         }
 
-        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, ref int columnIndex, ref List<TranslationStatEntry> stats)
+        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, ref int columnIndex, List<TranslationStatEntry> stats)
         {
             int start = columnIndex;
             columnIndex += ColumnCount();
@@ -532,7 +532,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             return requests;
         }
 
-        public void AppendToFile(StreamWriter sw, AssetEntry thisEntry)
+        public void AppendToFile(StreamWriter sw)
         {
             for (int i = 0; i < VariableDefinitions.Count; i++)
             {
@@ -547,12 +547,12 @@ namespace PoW_Tool_SheetUtilities.Handler
             sw.Write('\n');
         }
 
-        public void AppendToCSV(StreamWriter sw, AssetEntry thisEntry, SheetCellWithColor[] rowRaw, ref List<Color> acceptableColors)
+        public void AppendToCSV(StreamWriter sw, SheetCellWithColor[] rowRaw, List<Color> acceptableColors)
         {
 	        int columnIndex = 0;
 	        for (int i = 0; i < VariableDefinitions.Count; i++)
 	        {
-                if (Variables[i].IsTranslated(rowRaw, ref columnIndex, ref acceptableColors))
+                if (Variables[i].IsTranslated(rowRaw, ref columnIndex, acceptableColors))
                 {
 			        if (VariableDefinitions[i].VariableType == AssetVariableType.Translate && !VariableDefinitions[i].IsScriptField_FilterNoText)
 			        {
@@ -565,22 +565,22 @@ namespace PoW_Tool_SheetUtilities.Handler
 	        }
         }
 
-        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, ref List<TranslationStatEntry> stats)
+        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, List<TranslationStatEntry> stats)
         {
             int columnIndex = 0;
             for (int i = 0; i < Variables.Length; i++)
             {
-                Variables[i].CalculateTranslationStats(rowRaw, ref columnIndex, ref stats);
+                Variables[i].CalculateTranslationStats(rowRaw, ref columnIndex, stats);
             }
         }
 
-        public bool IsFullyTranslated(SheetCellWithColor[] rowRaw, ref List<Color> acceptableColors)
+        public bool IsFullyTranslated(SheetCellWithColor[] rowRaw, List<Color> acceptableColors)
         {
 	        int columnIndex = 0;
 	        bool hasATranslatedLine = false;
 	        for (int i = 0; i < Variables.Length; i++)
 	        {
-		        if (!Variables[i].IsTranslated(rowRaw, ref columnIndex, ref acceptableColors))
+		        if (!Variables[i].IsTranslated(rowRaw, ref columnIndex, acceptableColors))
 		        {
 			        return false;
 		        }
@@ -668,14 +668,14 @@ namespace PoW_Tool_SheetUtilities.Handler
                 {
                     AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
                     thisEntry.PopulateBySheetRow(row);
-                    thisEntry.AppendToFile(sw, thisEntry);
+                    thisEntry.AppendToFile(sw);
                 }
             }
 
             sw.Close();
         }
 
-        public virtual void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors)
+        public virtual void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
         {
 	        string outFilePath = outPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".csv";
 	        Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
@@ -733,7 +733,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                         var rowValues = values[rowI];
                         AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
                         thisEntry.PopulateBySheetRow(rowValues);
-                        thisEntry.AppendToCSV(sw, thisEntry, rowRaw, ref acceptableColors);
+                        thisEntry.AppendToCSV(sw, rowRaw, acceptableColors);
 			        }
 		        }
 	        }
@@ -741,7 +741,7 @@ namespace PoW_Tool_SheetUtilities.Handler
 	        sw.Close();
         }
 
-        public void HandleUpdateRequests(ref List<Request> updateRequests)
+        public void HandleUpdateRequests(List<Request> updateRequests)
         {
             if (updateRequests.Count > 0)
             {
@@ -834,11 +834,11 @@ namespace PoW_Tool_SheetUtilities.Handler
 
                 if (updateRequests.Count >= 200)
                 {
-                    HandleUpdateRequests(ref updateRequests);
+                    HandleUpdateRequests(updateRequests);
                 }
             }
 
-            HandleUpdateRequests(ref updateRequests);
+            HandleUpdateRequests(updateRequests);
 
             foreach (var aeE in entries)
             {
@@ -865,7 +865,7 @@ namespace PoW_Tool_SheetUtilities.Handler
         }
 
         //Counts one grid response into the stats. Rows the API returns without any cell data are skipped.
-        protected void AccumulateTranslationStats(IList<GridData> grid, ref List<TranslationStatEntry> stats)
+        protected void AccumulateTranslationStats(IList<GridData> grid, List<TranslationStatEntry> stats)
         {
             AssetEntry tmpEntry = new AssetEntry(VariableDefinitions);
             foreach (GridData gridData in grid)
@@ -889,19 +889,19 @@ namespace PoW_Tool_SheetUtilities.Handler
                         rowRaw[i] = new SheetCellWithColor(row.Values[i]);
                     }
 
-                    tmpEntry.CalculateTranslationStats(rowRaw, ref stats);
+                    tmpEntry.CalculateTranslationStats(rowRaw, stats);
                 }
             }
         }
 
-        public virtual void GetTranslationStats(ref List<TranslationStatEntry> stats)
+        public virtual void GetTranslationStats(List<TranslationStatEntry> stats)
         {
             Console.WriteLine("Calculating Translation Statistic for " + AssetName);
             SpreadsheetsResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Get(SheetId);
             request.Ranges = SheetRange;
             request.IncludeGridData = true;
             Spreadsheet sheet = request.Execute();
-            AccumulateTranslationStats(sheet.Sheets[0].Data, ref stats);
+            AccumulateTranslationStats(sheet.Sheets[0].Data, stats);
         }
     }
 }

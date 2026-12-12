@@ -128,7 +128,7 @@ namespace PoW_Tool_SheetUtilities
             }
         }
 
-        internal static void GetTranslationStats(ref List<TranslationStatEntry> stats, string sheetFilter = null)
+        internal static void GetTranslationStats(List<TranslationStatEntry> stats, string sheetFilter = null)
         {
             List<AssetHandler> handlers = SelectHandlers(sheetFilter);
             foreach (AssetHandler handler in handlers)
@@ -139,7 +139,7 @@ namespace PoW_Tool_SheetUtilities
                 {
                     try
                     {
-                        handler.GetTranslationStats(ref stats);
+                        handler.GetTranslationStats(stats);
                         break;
                     }
                     catch (Exception e) when (attempt < attempts)
@@ -153,7 +153,7 @@ namespace PoW_Tool_SheetUtilities
             }
         }
 
-        internal static void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors, string sheetFilter = null)
+        internal static void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors, string sheetFilter = null)
         {
             List<AssetHandler> handlers = SelectHandlers(sheetFilter);
             foreach (AssetHandler handler in handlers)
@@ -163,7 +163,7 @@ namespace PoW_Tool_SheetUtilities
                 {
                     try
                     {
-                        handler.ExportTranslatedLinesToCSV(outPath, ref acceptableColors);
+                        handler.ExportTranslatedLinesToCSV(outPath, acceptableColors);
                         success = true;
                     }
                     catch (Exception e)

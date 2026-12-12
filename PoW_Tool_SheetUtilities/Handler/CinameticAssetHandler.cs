@@ -157,10 +157,10 @@ namespace PoW_Tool_SheetUtilities.Handler
 
                 if (updateRequests.Count >= 250)
                 {
-                    HandleUpdateRequests(ref updateRequests);
+                    HandleUpdateRequests(updateRequests);
                 }
             }
-            HandleUpdateRequests(ref updateRequests);
+            HandleUpdateRequests(updateRequests);
 
             foreach (var aeE in entries)
             {
@@ -234,7 +234,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             Console.WriteLine("");
         }
 
-        public override void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors)
+        public override void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
         {
         }
     }

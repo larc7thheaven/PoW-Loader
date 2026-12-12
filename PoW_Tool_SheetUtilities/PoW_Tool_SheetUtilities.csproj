@@ -10,12 +10,6 @@
     <OutputPath>..\Output\Tools\SheetUtilities\</OutputPath>
   </PropertyGroup>
 
-  <!-- Translators that are not part of the tool -->
-  <ItemGroup>
-    <Compile Remove="MachineTranslator\BingTranslator.cs" />
-    <Compile Remove="MachineTranslator\GoogleTranslator.cs" />
-  </ItemGroup>
-
   <ItemGroup>
     <Reference Include="System.Net.Http" />
   </ItemGroup>
@@ -24,12 +18,10 @@
     <PackageReference Include="DeepL.net" Version="1.5.0" />
     <PackageReference Include="Google.Apis.Sheets.v4" Version="1.57.0.2826" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
-    <PackageReference Include="Yandex.Translator" Version="2.0.0" />
   </ItemGroup>
 
   <!-- Dependencies of the packages above, pinned to the versions the tool shipped with before (packages.config) -->
   <ItemGroup>
-    <PackageReference Include="Catharsis.Commons" Version="4.0.1" />
     <PackageReference Include="Google.Apis" Version="1.58.0-beta02" />
     <PackageReference Include="Google.Apis.Auth" Version="1.58.0-beta02" />
     <PackageReference Include="Google.Apis.Core" Version="1.58.0-beta02" />

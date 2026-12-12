@@ -30,7 +30,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
             }
         }
 
-        public new void AppendToFile(StreamWriter sw, AssetEntry thisEntry)
+        public new void AppendToFile(StreamWriter sw)
         {
             for (int i = 1; i < VariableDefinitions.Count; i++)
             {
@@ -146,7 +146,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
                     thisEntry.PopulateBySheetRow(row);
 
                     //Writing to merge file
-                    thisEntry.AppendToFile(mergeFileWriter, thisEntry);
+                    thisEntry.AppendToFile(mergeFileWriter);
 
                     //Writting to .json file
                     string fileName = thisEntry.Variables[0].OriginalValue;
@@ -159,7 +159,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
 
                     File.WriteAllText(filePath, "");
                     StreamWriter scheduleFileWriter = File.AppendText(filePath);
-                    thisEntry.AppendToFile(scheduleFileWriter, thisEntry);
+                    thisEntry.AppendToFile(scheduleFileWriter);
                     scheduleFileWriter.Close();
                 }
             }
@@ -239,14 +239,14 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
 
                 if (updateRequests.Count >= 100)
                 {
-                    HandleUpdateRequests(ref updateRequests);
+                    HandleUpdateRequests(updateRequests);
                 }
             }
 
-            HandleUpdateRequests(ref updateRequests);
+            HandleUpdateRequests(updateRequests);
         }
 
-        public override void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors)
+        public override void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
         {
         }
     }
