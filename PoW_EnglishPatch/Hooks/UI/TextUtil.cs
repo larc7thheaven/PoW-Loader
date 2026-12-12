@@ -41,12 +41,7 @@ namespace EnglishPatch.Hooks
         {
             get
             {
-                if (!_CombatFontLoaded)
-                {
-                    _CombatFontLoaded = true;
-                    _CombatFont = string.IsNullOrEmpty(EnglishPatch.CombatFontName?.Trim()) ? null : LoadFont(EnglishPatch.CombatFontName);
-                }
-                return _CombatFont;
+                return OptionalFont(ref _CombatFont, ref _CombatFontLoaded, EnglishPatch.CombatFontName);
             }
         }
 
@@ -59,12 +54,7 @@ namespace EnglishPatch.Hooks
         {
             get
             {
-                if (!_MessageFontLoaded)
-                {
-                    _MessageFontLoaded = true;
-                    _MessageFont = string.IsNullOrEmpty(EnglishPatch.MessageFontName?.Trim()) ? null : LoadFont(EnglishPatch.MessageFontName);
-                }
-                return _MessageFont;
+                return OptionalFont(ref _MessageFont, ref _MessageFontLoaded, EnglishPatch.MessageFontName);
             }
         }
 
@@ -77,13 +67,19 @@ namespace EnglishPatch.Hooks
         {
             get
             {
-                if (!_DialogueFontLoaded)
-                {
-                    _DialogueFontLoaded = true;
-                    _DialogueFont = string.IsNullOrEmpty(EnglishPatch.DialogueFontName?.Trim()) ? null : LoadFont(EnglishPatch.DialogueFontName);
-                }
-                return _DialogueFont ?? UIFont;
+                return OptionalFont(ref _DialogueFont, ref _DialogueFontLoaded, EnglishPatch.DialogueFontName) ?? UIFont;
             }
+        }
+
+        //Loads the font of an optional font setting once; null when the setting is empty
+        private static Font OptionalFont(ref Font font, ref bool loaded, string fontName)
+        {
+            if (!loaded)
+            {
+                loaded = true;
+                font = string.IsNullOrEmpty(fontName?.Trim()) ? null : LoadFont(fontName);
+            }
+            return font;
         }
 
         //Dialogue texts of the talk box, registered by WGMessage_UpdateWidget_Hook
@@ -222,6 +218,14 @@ namespace EnglishPatch.Hooks
          * Drops what is kept for widgets that no longer exist (a battle screen is made again for every battle), checked
          * only once the dictionary has grown, so it costs nothing on most calls.
          */
+        public static void Prune<T>(HashSet<T> kept) where T : UnityEngine.Object
+        {
+            if (kept.Count >= 64)
+            {
+                kept.RemoveWhere(item => item == null);
+            }
+        }
+
         public static void Prune<TKey, TValue>(Dictionary<TKey, TValue> kept) where TKey : UnityEngine.Object
         {
             if (kept.Count < 64)
@@ -291,6 +295,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalWidthFitSize.TryGetValue(text, out int originalSize))
             {
                 originalSize = text.fontSize;
+                Prune(_OriginalWidthFitSize);
                 _OriginalWidthFitSize[text] = originalSize;
             }
             text.fontSize = originalSize;
@@ -320,6 +325,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalBoxFitSize.TryGetValue(text, out int originalSize))
             {
                 originalSize = text.fontSize;
+                Prune(_OriginalBoxFitSize);
                 _OriginalBoxFitSize[text] = originalSize;
             }
             text.fontSize = originalSize;
@@ -348,6 +354,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalBoxFitSize.TryGetValue(text, out int originalSize))
             {
                 originalSize = text.fontSize;
+                Prune(_OriginalBoxFitSize);
                 _OriginalBoxFitSize[text] = originalSize;
             }
             text.fontSize = originalSize;
@@ -703,6 +710,18 @@ namespace EnglishPatch.Hooks
         private static readonly System.Text.RegularExpressions.Regex _SizeTag = new System.Text.RegularExpressions.Regex(@"<size=(\d+)>");
 
         //Scales the <size=N> rich text tags of a text, so they shrink together with the font size
+        /// <summary>
+        /// The scales from <paramref name="start"/> down to <paramref name="min"/> in 0.05 steps, both included. Counted in
+        /// whole steps: subtracting 0.05f from a float ends at 0.84999996 and skips a 0.85 minimum.
+        /// </summary>
+        public static IEnumerable<float> ScaleSteps(float start, float min)
+        {
+            for (int step = Mathf.RoundToInt(start * 20f); step >= Mathf.RoundToInt(min * 20f); step--)
+            {
+                yield return step / 20f;
+            }
+        }
+
         public static string ScaleSizeTags(string text, float scale)
         {
             return _SizeTag.Replace(text, m => "<size=" + Mathf.Max(1, Mathf.RoundToInt(int.Parse(m.Groups[1].Value) * scale)) + ">");

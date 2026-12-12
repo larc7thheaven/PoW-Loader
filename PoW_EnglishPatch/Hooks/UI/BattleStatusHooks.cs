@@ -137,6 +137,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalSize.TryGetValue(label, out int size))
             {
                 size = label.fontSize;
+                TextUtil.Prune(_OriginalSize);
                 _OriginalSize[label] = size;
             }
             int sharp = Sharpen(label);
@@ -220,6 +221,7 @@ namespace EnglishPatch.Hooks
             }
             rect.sizeDelta *= Sharpness;
             rect.localScale /= Sharpness;
+            TextUtil.Prune(_Sharpened);
             _Sharpened.Add(label);
             SetOutline(label);
             label.gameObject.AddComponent<SharpLabelGuard>().Watch(rect.localScale);
@@ -233,6 +235,7 @@ namespace EnglishPatch.Hooks
             {
                 return;
             }
+            TextUtil.Prune(_NotSharpened);
             _NotSharpened.Add(label);
             label.rectTransform.sizeDelta /= Sharpness;
             label.fontSize = Mathf.Max(1, label.fontSize / Sharpness);
@@ -258,6 +261,7 @@ namespace EnglishPatch.Hooks
             if (!_Group.TryGetValue(icon, out WGBufferGroup group))
             {
                 group = icon.GetComponentInParent<WGBufferGroup>();
+                TextUtil.Prune(_Group);
                 _Group[icon] = group;
             }
             List<WGBufferIcon> icons = group != null ? _Icons(group) : null;
@@ -329,6 +333,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalSize.TryGetValue(name, out int size))
             {
                 size = name.fontSize;
+                TextUtil.Prune(_OriginalSize);
                 _OriginalSize[name] = size;
             }
             name.fontSize = size;
@@ -443,6 +448,7 @@ namespace EnglishPatch.Hooks
             if (!_Original.TryGetValue(rect, out Vector2[] original))
             {
                 original = new[] { rect.anchoredPosition, rect.sizeDelta };
+                TextUtil.Prune(_Original);
                 _Original[rect] = original;
             }
             rect.anchoredPosition = original[0];
@@ -504,7 +510,7 @@ namespace EnglishPatch.Hooks
             names.Add(__instance.Special_Skill_Button == null ? null : _SkillName(__instance.Special_Skill_Button));
 
             Text[] texts = names.ToArray();
-            Replacer.Run(__instance, () =>
+            LayoutSettler.PlaceUntilSettled(__instance, () =>
             {
                 foreach (Text text in texts)
                 {

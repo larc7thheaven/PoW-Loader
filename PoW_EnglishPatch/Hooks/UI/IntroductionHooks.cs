@@ -23,8 +23,7 @@ namespace EnglishPatch.Hooks
         {
             if (___effectDescription != null)
             {
-                WGPaoMaDengText_AddMessage_Hook.FitToBox.Add(___effectDescription);
-                WGPaoMaDengText_AddMessage_Hook.Justify.Add(___effectDescription);
+                WGPaoMaDengText_AddMessage_Hook.RegisterFitAndJustify(___effectDescription);
             }
         }
 
@@ -90,6 +89,7 @@ namespace EnglishPatch.Hooks
                 if (!_OriginalPadding.TryGetValue(layout, out RectOffset padding))
                 {
                     padding = new RectOffset(layout.padding.left, layout.padding.right, layout.padding.top, layout.padding.bottom);
+                    TextUtil.Prune(_OriginalPadding);
                     _OriginalPadding[layout] = padding;
                 }
                 layout.padding = new RectOffset(padding.left, padding.right, padding.top - (int)StatsRaise, padding.bottom + (int)StatsRaise);
@@ -106,6 +106,7 @@ namespace EnglishPatch.Hooks
                 if (!_OriginalRow.TryGetValue(row, out Vector2 position))
                 {
                     position = row.anchoredPosition;
+                    TextUtil.Prune(_OriginalRow);
                     _OriginalRow[row] = position;
                 }
                 row.anchoredPosition = position + new Vector2(0f, StatsRaise);
@@ -139,8 +140,7 @@ namespace EnglishPatch.Hooks
         {
             if (___description != null)
             {
-                WGPaoMaDengText_AddMessage_Hook.FitToBox.Add(___description);
-                WGPaoMaDengText_AddMessage_Hook.Justify.Add(___description);
+                WGPaoMaDengText_AddMessage_Hook.RegisterFitAndJustify(___description);
             }
         }
 
@@ -217,6 +217,7 @@ namespace EnglishPatch.Hooks
                         titles[1] = label.GetComponent<Text>();
                     }
                 }
+                TextUtil.Prune(_Titles);
                 _Titles[widget] = titles;
             }
 
@@ -233,6 +234,7 @@ namespace EnglishPatch.Hooks
             if (!_TitleOrigin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_TitleOrigin);
                 _TitleOrigin[rect] = origin;
             }
             rect.anchoredPosition = origin;
@@ -257,6 +259,7 @@ namespace EnglishPatch.Hooks
                 if (!_LabelOrigin.TryGetValue(labelRect, out Vector2 origin))
                 {
                     origin = labelRect.anchoredPosition;
+                    TextUtil.Prune(_LabelOrigin);
                     _LabelOrigin[labelRect] = origin;
                 }
                 labelRect.anchoredPosition = origin;
@@ -346,6 +349,7 @@ namespace EnglishPatch.Hooks
             if (!_HeadingOrigin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_HeadingOrigin);
                 _HeadingOrigin[rect] = origin;
             }
             rect.anchoredPosition = origin - new Vector2(0f, EffectLower);
@@ -357,6 +361,7 @@ namespace EnglishPatch.Hooks
             if (!_Original.TryGetValue(rect, out Vector2[] original))
             {
                 original = new[] { rect.sizeDelta, rect.pivot };
+                TextUtil.Prune(_Original);
                 _Original[rect] = original;
             }
             rect.sizeDelta = original[0];

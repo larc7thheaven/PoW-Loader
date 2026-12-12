@@ -67,7 +67,7 @@ namespace EnglishPatch.Hooks
             }
             //The row sets the size every time, so the shrinking starts again from it
             int size = title.fontSize;
-            for (float scale = 0.95f; scale >= MinOneLineScale; scale -= 0.05f)
+            foreach (float scale in TextUtil.ScaleSteps(0.95f, MinOneLineScale))
             {
                 title.text = TextUtil.ScaleSizeTags(original, scale);
                 title.fontSize = Mathf.Max(1, Mathf.RoundToInt(size * scale));
@@ -87,7 +87,7 @@ namespace EnglishPatch.Hooks
             title.verticalOverflow = VerticalWrapMode.Overflow;
             title.alignment = (TextAnchor)((int)title.alignment / 3 * 3);
             title.text = plain;
-            for (float scale = 1f; scale >= MinTitleScale; scale -= 0.05f)
+            foreach (float scale in TextUtil.ScaleSteps(1f, MinTitleScale))
             {
                 title.fontSize = Mathf.Max(1, Mathf.RoundToInt(size * scale));
                 _Generator.Populate(plain, TextUtil.Measuring(title, title.rectTransform.rect.size));
@@ -150,6 +150,7 @@ namespace EnglishPatch.Hooks
             {
                 row.Value.fontSize = SocialSize;
             }
+            TextUtil.Prune(_SocialDone);
             _SocialDone[title] = new[] { game, title.text };
         }
 
@@ -626,6 +627,7 @@ namespace EnglishPatch.Hooks
             if (!_Left.TryGetValue(rect, out float left))
             {
                 left = rect.offsetMin.x;
+                TextUtil.Prune(_Left);
                 _Left[rect] = left;
             }
             rect.offsetMin = new Vector2(left - ElementTipWider, rect.offsetMin.y);
@@ -640,6 +642,7 @@ namespace EnglishPatch.Hooks
             {
                 if (titlevalue.Title != null)
                 {
+                    TextUtil.Prune(_GameText);
                     _GameText[titlevalue.Title] = titlevalue.Title.text;
                 }
                 TrainingSize(titlevalue.Title);
@@ -657,8 +660,10 @@ namespace EnglishPatch.Hooks
                  * frames, each time from where the game put the texts.
                  */
                 Text title = titlevalue.Title, value = titlevalue.Value;
+                TextUtil.Prune(_GamePosition);
                 if (title != null) _GamePosition[title.rectTransform] = title.rectTransform.anchoredPosition;
                 if (value != null) _GamePosition[value.rectTransform] = value.rectTransform.anchoredPosition;
+                TextUtil.Prune(_RowType);
                 _RowType[titlevalue] = type;
                 //The row is still hidden when it is set (shown right after), GetComponentInParent skips hidden objects
                 WGTip tip = null;
@@ -668,7 +673,7 @@ namespace EnglishPatch.Hooks
                 }
                 if (tip != null)
                 {
-                    Replacer.Run(tip, () => PlaceTrainingTip(tip));
+                    LayoutSettler.PlaceUntilSettled(tip, () => PlaceTrainingTip(tip));
                 }
             }
             if (titlevalue == null || (type != WGTip.TipType.Context && type != WGTip.TipType.TraitContext))

@@ -329,7 +329,7 @@ namespace EnglishPatch.Hooks
             string validityWords = Heluo.Game.Data.Get<StringTable>("SecondaryInterface1715")?.Text;
             string rewardWords = Heluo.Game.Data.Get<StringTable>("SecondaryInterface1714")?.Text;
             Text criteriaLabel = null, deadlineLabel = null, rewardLabel = null;
-            Replacer.Run(__instance, () =>
+            LayoutSettler.PlaceUntilSettled(__instance, () =>
             {
                 if (criteriaLabel == null) criteriaLabel = SameLine.Find(screen, criteriaWords);
                 if (deadlineLabel == null) deadlineLabel = SameLine.Find(screen, validityWords);
@@ -381,6 +381,7 @@ namespace EnglishPatch.Hooks
                 if (!_RowOrigin.TryGetValue(rects[i], out Vector2 origin))
                 {
                     origin = rects[i].anchoredPosition;
+                    TextUtil.Prune(_RowOrigin);
                     _RowOrigin[rects[i]] = origin;
                 }
                 rects[i].anchoredPosition = origin;

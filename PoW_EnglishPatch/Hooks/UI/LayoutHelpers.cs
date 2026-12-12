@@ -68,6 +68,7 @@ namespace EnglishPatch.Hooks
             if (!_Entries.TryGetValue(icon, out Entry entry))
             {
                 entry = new Entry { Scale = scale, BaseSize = icon.sizeDelta, BasePosition = icon.anchoredPosition, SetSize = new Vector2(float.NaN, float.NaN) };
+                TextUtil.Prune(_Entries);
                 _Entries[icon] = entry;
             }
             Apply(icon, entry);
@@ -137,11 +138,11 @@ namespace EnglishPatch.Hooks
         private static readonly Dictionary<RectTransform, Vector2> _Origin = new Dictionary<RectTransform, Vector2>();
         private const float MaxPlateHeight = 3.5f;
 
-        public static void Run(Text text)
+        public static void CenterOnPlate(Text text)
         {
             if (text != null)
             {
-                Replacer.Run(text, () => Place(text));
+                LayoutSettler.PlaceUntilSettled(text, () => Place(text));
             }
         }
 
@@ -239,7 +240,7 @@ namespace EnglishPatch.Hooks
      * Does a placing again every frame for a moment after a widget is updated: screens slide in and finish their layout in
      * the next frames, until then the places measured can be off. The placing must give the same result when done again.
      */
-    public class Replacer : MonoBehaviour
+    public class LayoutSettler : MonoBehaviour
     {
         //Longest time a placing is repeated, for screens that slide in slowly
         private const float Duration = 1f;
@@ -255,24 +256,24 @@ namespace EnglishPatch.Hooks
         private Matrix4x4 _LastMatrix;
         private Vector2 _LastSize;
 
-        public static void Run(Component widget, System.Action place)
+        public static void PlaceUntilSettled(Component widget, System.Action place)
         {
             if (widget == null || place == null)
             {
                 return;
             }
-            Replacer replacer = widget.GetComponent<Replacer>();
-            if (replacer == null)
+            LayoutSettler settler = widget.GetComponent<LayoutSettler>();
+            if (settler == null)
             {
-                replacer = widget.gameObject.AddComponent<Replacer>();
+                settler = widget.gameObject.AddComponent<LayoutSettler>();
             }
-            replacer._Place = place;
-            replacer._Until = Time.unscaledTime + Duration;
-            replacer._Frames = 0;
-            replacer._Still = 0;
-            replacer.enabled = true;
+            settler._Place = place;
+            settler._Until = Time.unscaledTime + Duration;
+            settler._Frames = 0;
+            settler._Still = 0;
+            settler.enabled = true;
             //Placed once right away too, so the first frame drawn is already right when the layout is ready
-            replacer.Place();
+            settler.Place();
         }
 
         /*

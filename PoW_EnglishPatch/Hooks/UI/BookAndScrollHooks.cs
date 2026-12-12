@@ -67,6 +67,7 @@ namespace EnglishPatch.Hooks
                 if (!_OriginalIconScale.TryGetValue(levelIcon, out Vector3 scale))
                 {
                     scale = levelIcon.localScale;
+                    TextUtil.Prune(_OriginalIconScale);
                     _OriginalIconScale[levelIcon] = scale;
                 }
                 levelIcon.localScale = scale * LevelIconScale;
@@ -77,6 +78,7 @@ namespace EnglishPatch.Hooks
                     if (!_OriginalChild.TryGetValue(child, out Vector3[] inside))
                     {
                         inside = new[] { child.localScale, child.localPosition };
+                        TextUtil.Prune(_OriginalChild);
                         _OriginalChild[child] = inside;
                     }
                     child.localScale = inside[0] / LevelIconScale;
@@ -88,6 +90,7 @@ namespace EnglishPatch.Hooks
             if (!_Original.TryGetValue(rect, out Vector2[] original))
             {
                 original = new[] { rect.sizeDelta, rect.anchoredPosition };
+                TextUtil.Prune(_Original);
                 _Original[rect] = original;
             }
             rect.sizeDelta = original[0];
@@ -143,6 +146,7 @@ namespace EnglishPatch.Hooks
             //A button shown for the first time is not laid out yet ("Remaining Chapters" may not even have its English text),
             //so the move above is off and it jumped into place only on the next update. It is done again right before the
             //screen is drawn, after Unity has laid everything out.
+            TextUtil.Prune(_Pending);
             _Pending[__instance] = ___difficultIcons;
             if (!_Subscribed)
             {
@@ -255,6 +259,7 @@ namespace EnglishPatch.Hooks
                         break;
                     }
                 }
+                TextUtil.Prune(_Label);
                 _Label[button] = label;
             }
             if (name == null || label == null || string.IsNullOrEmpty(name.text))
@@ -274,6 +279,7 @@ namespace EnglishPatch.Hooks
                     if (!_Scale.TryGetValue(icon.transform, out Vector3 scale))
                     {
                         scale = icon.transform.localScale;
+                        TextUtil.Prune(_Scale);
                         _Scale[icon.transform] = scale;
                     }
                     icon.transform.localScale = scale * IconScale;
@@ -298,6 +304,7 @@ namespace EnglishPatch.Hooks
                 if (!_Origin.TryGetValue(mover, out Vector2 origin))
                 {
                     origin = mover.anchoredPosition;
+                    TextUtil.Prune(_Origin);
                     _Origin[mover] = origin;
                 }
                 mover.anchoredPosition = origin;
@@ -329,7 +336,7 @@ namespace EnglishPatch.Hooks
             }
 
             TextUtil.ShrinkToWidth(___item_name, 12);
-            PlateCenter.Run(___item_name);
+            PlateCenter.CenterOnPlate(___item_name);
         }
     }
 }

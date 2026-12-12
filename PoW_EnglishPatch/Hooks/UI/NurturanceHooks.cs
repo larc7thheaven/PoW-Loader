@@ -27,7 +27,7 @@ namespace EnglishPatch.Hooks
             Text level = __instance.SkillLevelText;
             if (level != null && level.isActiveAndEnabled && !string.IsNullOrEmpty(level.text))
             {
-                Replacer.Run(__instance, () => CenterSkillLevel(level));
+                LayoutSettler.PlaceUntilSettled(__instance, () => CenterSkillLevel(level));
             }
 
             //Only Return, Back/Next (previous and next page), Socialize and the character names inside Socialize are fitted to their box, the other buttons keep the default size
@@ -82,6 +82,7 @@ namespace EnglishPatch.Hooks
             if (!_LabelOrigin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_LabelOrigin);
                 _LabelOrigin[rect] = origin;
             }
             rect.anchoredPosition = origin + new Vector2(0f, CapsCenterOffset(text) ?? text.fontSize * LabelRaise);
@@ -149,6 +150,7 @@ namespace EnglishPatch.Hooks
             if (!_LevelSize.TryGetValue(level, out int size))
             {
                 size = level.fontSize;
+                TextUtil.Prune(_LevelSize);
                 _LevelSize[level] = size;
             }
             level.fontSize = Mathf.RoundToInt(size * SkillLevelScale);
@@ -242,12 +244,14 @@ namespace EnglishPatch.Hooks
             if (!_OffsetMax.TryGetValue(rect, out Vector2 offsetMax))
             {
                 offsetMax = rect.offsetMax;
+                TextUtil.Prune(_OffsetMax);
                 _OffsetMax[rect] = offsetMax;
             }
             rect.offsetMax = offsetMax;
             if (!_Position.TryGetValue(rect, out Vector2 position))
             {
                 position = rect.anchoredPosition;
+                TextUtil.Prune(_Position);
                 _Position[rect] = position;
             }
             rect.anchoredPosition = position - new Vector2(ShiftLeft, 0f);
@@ -278,14 +282,15 @@ namespace EnglishPatch.Hooks
             if (!_Size.TryGetValue(text, out int size))
             {
                 size = text.fontSize;
+                TextUtil.Prune(_Size);
                 _Size[text] = size;
             }
-            for (float scale = 1f; ; scale -= 0.05f)
+            foreach (float scale in TextUtil.ScaleSteps(1f, MinScale))
             {
                 text.text = scale < 1f ? TextUtil.ScaleSizeTags(original, scale) : original;
                 text.fontSize = Mathf.Max(1, Mathf.RoundToInt(size * scale));
                 float height = Mathf.Abs(rect.TransformVector(new Vector3(0f, text.preferredHeight, 0f)).y);
-                if (height <= room || scale - 0.05f < MinScale)
+                if (height <= room)
                 {
                     break;
                 }
@@ -375,7 +380,7 @@ namespace EnglishPatch.Hooks
                 }
             }
             var bars = _Bars;
-            Replacer.Run(__instance, () =>
+            LayoutSettler.PlaceUntilSettled(__instance, () =>
             {
                 foreach (Text[] pair in bars)
                 {

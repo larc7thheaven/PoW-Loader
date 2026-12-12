@@ -148,6 +148,7 @@ namespace EnglishPatch.Hooks
             if (!_TitleOrigin.TryGetValue(title, out Vector2 origin))
             {
                 origin = title.anchoredPosition;
+                TextUtil.Prune(_TitleOrigin);
                 _TitleOrigin[title] = origin;
             }
             title.anchoredPosition = origin - new Vector2(0f, down);
@@ -213,6 +214,7 @@ namespace EnglishPatch.Hooks
                 }
             }
 
+            TextUtil.Prune(_Heading);
             _Heading[text] = heading;
             return heading;
         }
@@ -229,6 +231,7 @@ namespace EnglishPatch.Hooks
             if (!_EffectOrigin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_EffectOrigin);
                 _EffectOrigin[rect] = origin;
             }
             rect.anchoredPosition = origin;
@@ -398,6 +401,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalEdges.TryGetValue(rect, out Vector2 edges))
             {
                 edges = new Vector2(rect.offsetMax.y, rect.offsetMin.y);
+                TextUtil.Prune(_OriginalEdges);
                 _OriginalEdges[rect] = edges;
             }
             rect.offsetMax = new Vector2(rect.offsetMax.x, edges.x - Padding);
@@ -452,6 +456,7 @@ namespace EnglishPatch.Hooks
             if (!_Original.TryGetValue(box, out Vector2[] original))
             {
                 original = new[] { box.sizeDelta, box.anchoredPosition };
+                TextUtil.Prune(_Original);
                 _Original[box] = original;
             }
             box.sizeDelta = original[0];
@@ -500,6 +505,7 @@ namespace EnglishPatch.Hooks
 
         public static void SetSize(UIForm popup)
         {
+            TextUtil.Prune(_Done);
             if (popup == null || !_Done.Add(popup))
             {
                 return;

@@ -53,7 +53,7 @@ namespace EnglishPatch.Hooks
 
         private static void Schedule(WgBattleRound round, Text current, Text winLose, GameObject tip)
         {
-            Replacer.Run(round, () =>
+            LayoutSettler.PlaceUntilSettled(round, () =>
             {
                 if (current != null)
                 {
@@ -330,6 +330,7 @@ namespace EnglishPatch.Hooks
 
         private static void Warn(WgBattleRound round, string why)
         {
+            TextUtil.Prune(_Warned);
             if (_Warned.Add(round))
             {
                 Debug.LogWarning("[EnglishPatch] Turn number not moved: " + why);
@@ -463,7 +464,7 @@ namespace EnglishPatch.Hooks
 
             Text[] texts = ___SkillHotKeys == null ? new Text[0] : ___SkillHotKeys.ConvertAll(TextUtil.TextOf).ToArray();
             System.Action names = SkillBarNames.Placer(___unit_menu, texts);
-            Replacer.Run(__instance, () =>
+            LayoutSettler.PlaceUntilSettled(__instance, () =>
             {
                 Place(texts);
                 names();

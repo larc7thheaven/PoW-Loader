@@ -90,6 +90,7 @@ namespace EnglishPatch.Hooks
                 Widen(message.rectTransform);
             }
 
+            TextUtil.Prune(TextUtil.DialogueTexts);
             if (___message == null || !TextUtil.DialogueTexts.Add(___message))
             {
                 return;
@@ -161,6 +162,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalSize.TryGetValue(text, out int originalSize))
             {
                 originalSize = text.fontSize;
+                TextUtil.Prune(_OriginalSize);
                 _OriginalSize[text] = originalSize;
             }
             text.fontSize = originalSize - MedicineSmaller;
@@ -169,6 +171,7 @@ namespace EnglishPatch.Hooks
             if (!_MedicineOrigin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_MedicineOrigin);
                 _MedicineOrigin[rect] = origin;
             }
             rect.anchoredPosition = origin + new Vector2(MedicineShift, 0f);
@@ -219,7 +222,7 @@ namespace EnglishPatch.Hooks
             }
             if (_OnPlate.Contains(___id))
             {
-                PlateCenter.Run(text);
+                PlateCenter.CenterOnPlate(text);
             }
 
             WgBattleRound_UpdateRound_Hook.LabelChanged(text);
@@ -233,6 +236,7 @@ namespace EnglishPatch.Hooks
                 if (!_OriginalSize.TryGetValue(text, out int originalSize))
                 {
                     originalSize = text.fontSize;
+                    TextUtil.Prune(_OriginalSize);
                     _OriginalSize[text] = originalSize;
                 }
                 text.fontSize = originalSize - smaller;
@@ -256,6 +260,15 @@ namespace EnglishPatch.Hooks
         //Marquees whose text is also justified
         public static readonly HashSet<WGPaoMaDengText> Justify = new HashSet<WGPaoMaDengText>();
 
+        //Registers a marquee that shrinks to fit its box and is justified
+        public static void RegisterFitAndJustify(WGPaoMaDengText marquee)
+        {
+            TextUtil.Prune(FitToBox);
+            TextUtil.Prune(Justify);
+            FitToBox.Add(marquee);
+            Justify.Add(marquee);
+        }
+
         //Font size the prefab gave each marquee text, before we started shrinking it
         private static readonly Dictionary<Text, int> _OriginalFontSize = new Dictionary<Text, int>();
 
@@ -275,6 +288,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalFontSize.TryGetValue(___pmdText, out int originalSize))
             {
                 originalSize = ___pmdText.fontSize;
+                TextUtil.Prune(_OriginalFontSize);
                 _OriginalFontSize[___pmdText] = originalSize;
             }
 
@@ -360,8 +374,11 @@ namespace EnglishPatch.Hooks
             if (!_Origin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_Origin);
                 _Origin[rect] = origin;
+                TextUtil.Prune(_OriginalSize);
                 _OriginalSize[text] = text.fontSize;
+                TextUtil.Prune(_Alignment);
                 _Alignment[text] = text.alignment;
             }
             rect.anchoredPosition = origin;
@@ -431,6 +448,7 @@ namespace EnglishPatch.Hooks
             if (!_Origin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_Origin);
                 _Origin[rect] = origin;
             }
             rect.anchoredPosition = origin + new Vector2(tab.x, 0f);
@@ -438,6 +456,7 @@ namespace EnglishPatch.Hooks
             if (!_OriginalSize.TryGetValue(text, out int size))
             {
                 size = text.fontSize;
+                TextUtil.Prune(_OriginalSize);
                 _OriginalSize[text] = size;
             }
             text.fontSize = size;
@@ -454,7 +473,7 @@ namespace EnglishPatch.Hooks
             }
 
             UIForm form = TextUtil.OwningForm(text);
-            Replacer.Run(form, () => SameGap(form));
+            LayoutSettler.PlaceUntilSettled(form, () => SameGap(form));
         }
 
         /*

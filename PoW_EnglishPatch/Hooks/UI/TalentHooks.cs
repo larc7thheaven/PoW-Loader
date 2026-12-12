@@ -85,7 +85,7 @@ namespace EnglishPatch.Hooks
             }
 
             //The tab slides in and its layout is only finished in the next frames, until then the places measured can be off
-            Replacer.Run(__instance, () => Place(names, descriptions));
+            LayoutSettler.PlaceUntilSettled(__instance, () => Place(names, descriptions));
         }
 
         //Puts the names and descriptions where they belong, from where the game put them (can be done again at any time)
@@ -115,6 +115,7 @@ namespace EnglishPatch.Hooks
             if (!_Origin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_Origin);
                 _Origin[rect] = origin;
             }
             rect.anchoredPosition = origin;
@@ -137,6 +138,7 @@ namespace EnglishPatch.Hooks
             if (!_Alignment.TryGetValue(name, out TextAnchor alignment))
             {
                 alignment = name.alignment;
+                TextUtil.Prune(_Alignment);
                 _Alignment[name] = alignment;
             }
             //Same side across as in the prefab, middle top to bottom
@@ -187,6 +189,7 @@ namespace EnglishPatch.Hooks
             Text found = FindTitle(name, description);
             if (found != null)
             {
+                TextUtil.Prune(_Titles);
                 _Titles[name] = found;
             }
             return found;
@@ -317,6 +320,7 @@ namespace EnglishPatch.Hooks
             if (!_Padding.TryGetValue(layout, out RectOffset original))
             {
                 original = new RectOffset(layout.padding.left, layout.padding.right, layout.padding.top, layout.padding.bottom);
+                TextUtil.Prune(_Padding);
                 _Padding[layout] = original;
             }
             layout.padding = new RectOffset(original.left, original.right, original.top, original.bottom);

@@ -43,6 +43,7 @@ namespace EnglishPatch.Hooks
             if (!_BioOrigin.TryGetValue(rect, out Vector2 origin))
             {
                 origin = rect.anchoredPosition;
+                TextUtil.Prune(_BioOrigin);
                 _BioOrigin[rect] = origin;
             }
             rect.anchoredPosition = origin + new Vector2(-BioShift, 0f);
@@ -91,6 +92,7 @@ namespace EnglishPatch.Hooks
                 if (!_Original.TryGetValue(content, out float[] original))
                 {
                     original = new[] { rect.sizeDelta.x, rect.anchoredPosition.x, content.fontSize };
+                    TextUtil.Prune(_Original);
                     _Original[content] = original;
                 }
                 rect.sizeDelta = new Vector2(original[0], rect.sizeDelta.y);
