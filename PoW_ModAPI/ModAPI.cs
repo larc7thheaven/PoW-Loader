@@ -43,6 +43,11 @@ namespace ModAPI
         {
             return _Config_Enabled.Value;
         }
+
+        /// <summary>
+        /// True once <see cref="IPoWMod.Load"/> ran, so only loaded mods get <see cref="IPoWMod.Unload"/>.
+        /// </summary>
+        public bool IsLoaded { get; set; }
     }
 
     [BepInDependency("gravydevsupreme.xunity.resourceredirector", BepInDependency.DependencyFlags.HardDependency)]
@@ -148,8 +153,9 @@ namespace ModAPI
                 var modWrapper = modEntry.Value;
                 if (modWrapper.IsEnabled())
                 {
-                    Debug.Log("[ModAPI] Loading Mod " + modWrapper.Mod.GetName());
+                    Debug.Log("[ModAPI] Loading Mod " + modWrapper.Mod.GetName() + " " + modWrapper.Mod.GetVersion());
                     modWrapper.Mod.Load();
+                    modWrapper.IsLoaded = true;
                 }
             }
 
@@ -179,9 +185,31 @@ namespace ModAPI
             UI.Console.Init();
         }
 
+        private void UnloadMods()
+        {
+            //Reverse load order, so a mod can still rely on the mods loaded before it while unloading
+            for (int i = _Mods.Count - 1; i >= 0; i--)
+            {
+                PoWMod_Wrapper modWrapper = _Mods.Values[i];
+                if (!modWrapper.IsLoaded)
+                    continue;
+
+                try
+                {
+                    modWrapper.Mod.Unload();
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("[ModAPI] " + modWrapper.Mod.GetName() + " failed to unload: " + e);
+                }
+                modWrapper.IsLoaded = false;
+            }
+        }
+
         private void OnDestroy()
         {
             //Cleaning up in reverse order in which we set everything up.
+            UnloadMods();
             UI.Console.Unload();
 
             _HM.UnpatchAll("ModAPI");
