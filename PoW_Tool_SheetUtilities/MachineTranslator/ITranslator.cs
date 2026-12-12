@@ -1,6 +1,4 @@
-﻿using System.Threading.Tasks;
-
-namespace PoW_Tool_SheetUtilities.MachineTranslator
+﻿namespace PoW_Tool_SheetUtilities.MachineTranslator
 {
     internal class TranslationRequest
     {
@@ -24,8 +22,10 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
     {
         bool IsUseable();
 
-        void AddTranslationRequest(ref TranslationRequest request);
-
-        Task ForceTranslate();
+        /// <summary>
+        /// Translates one request synchronously. Returns the translation (also stored in
+        /// request.TranslatedText), or null when this translator produced none.
+        /// </summary>
+        string Translate(TranslationRequest request);
     }
 }

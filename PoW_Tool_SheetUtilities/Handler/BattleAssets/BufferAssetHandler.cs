@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
+namespace PoW_Tool_SheetUtilities.Handler.BattleAssets
 {
     public class BufferAsset : AssetEntry
     {
@@ -30,7 +30,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
             }
         }
 
-        public new void AppendToFile(StreamWriter sw, AssetEntry thisEntry)
+        public new void AppendToFile(StreamWriter sw)
         {
             for (int i = 1; i < VariableDefinitions.Count; i++)
             {
@@ -118,9 +118,7 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
             string mergeFilePath = outRootPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + OutputExtension;
             Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
+            IList<IList<object>> values = FetchSheetValues();
 
             //Clearing Asset File
             string outDirectory = Path.GetDirectoryName(mergeFilePath);
@@ -128,126 +126,71 @@ namespace PoW_Tool_SheetUtilities.Handler.BufferAssets
             {
                 Directory.CreateDirectory(outDirectory);
             }
-            //Resetting file
-            File.WriteAllText(mergeFilePath, "");
 
             string scheduleRelativeFolderPath = Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "battle" + Path.DirectorySeparatorChar + "buffer";
             string bufferFolderPath = outRootPath + Path.DirectorySeparatorChar + scheduleRelativeFolderPath;
 
             //Getting all Sheet entries and dumping them into Talk.txt in right format
             Console.WriteLine("Extracting to " + FilePathWithoutExtension + OutputExtension + " and the buffer folder");
-            StreamWriter mergeFileWriter = File.AppendText(mergeFilePath);
-
-            if (values != null && values.Count > 0)
+            using (StreamWriter mergeFileWriter = File.CreateText(mergeFilePath))
             {
-                foreach (var row in values)
+                if (values != null && values.Count > 0)
                 {
-                    BufferAsset thisEntry = new BufferAsset(VariableDefinitions);
-                    thisEntry.PopulateBySheetRow(row);
-
-                    //Writing to merge file
-                    thisEntry.AppendToFile(mergeFileWriter, thisEntry);
-
-                    //Writting to .json file
-                    string fileName = thisEntry.Variables[0].OriginalValue;
-                    string filePath = bufferFolderPath + Path.DirectorySeparatorChar + fileName;
-                    outDirectory = Path.GetDirectoryName(filePath);
-                    if (!Directory.Exists(outDirectory))
+                    foreach (var row in values)
                     {
-                        Directory.CreateDirectory(outDirectory);
+                        BufferAsset thisEntry = new BufferAsset(VariableDefinitions);
+                        thisEntry.PopulateBySheetRow(row);
+
+                        //Writing to merge file
+                        thisEntry.AppendToFile(mergeFileWriter);
+
+                        //Writting to .json file
+                        string fileName = thisEntry.Variables[0].OriginalValue;
+                        string filePath = bufferFolderPath + Path.DirectorySeparatorChar + fileName;
+                        outDirectory = Path.GetDirectoryName(filePath);
+                        if (!Directory.Exists(outDirectory))
+                        {
+                            Directory.CreateDirectory(outDirectory);
+                        }
+
+                        using (StreamWriter scheduleFileWriter = File.CreateText(filePath))
+                        {
+                            thisEntry.AppendToFile(scheduleFileWriter);
+                        }
                     }
-
-                    File.WriteAllText(filePath, "");
-                    StreamWriter scheduleFileWriter = File.AppendText(filePath);
-                    thisEntry.AppendToFile(scheduleFileWriter, thisEntry);
-                    scheduleFileWriter.Close();
                 }
-            }
 
-            mergeFileWriter.Close();
+            }
         }
 
         public override void UpdateSheetFromGameFile(string inputFolder)
         {
             string bufferFolderPath = inputFolder + Path.DirectorySeparatorChar + "chs" + Path.DirectorySeparatorChar + "battle" + Path.DirectorySeparatorChar + "buffer";
 
-            //Getting all current entries
-            Dictionary<string, BufferAsset> entries = new Dictionary<string, BufferAsset>();
-            GoogleSheetConnector gsc = GoogleSheetConnector.GetInstance();
+            //Keyed by the .json file name in column A
+            Dictionary<string, BufferAsset> entries = LoadSheetEntries(() => new BufferAsset(VariableDefinitions), row => AssetVariable.CellAt(row, 0));
 
-            Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
-
-            SpreadsheetsResource.ValuesResource.GetRequest request = gsc.Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
-
-            int rowC = 1;
-            if (values != null && values.Count > 0)
-            {
-                foreach (var row in values)
-                {
-                    BufferAsset ae = new BufferAsset(VariableDefinitions);
-                    ae.PopulateBySheetRow(row);
-                    ae.Row = rowC;
-
-                    entries[(string)row[0]] = ae;
-                    ae.PopulateKnownTranslations();
-                    rowC++;
-                }
-            }
-
-            var updateRequests = new List<Request>();
             Console.WriteLine("Comparing with games version and calculating updates...");
-            //Parse every battle schedule file
+            SendEntryUpdates(entries, BufferFileRows(bufferFolderPath), () => new BufferAsset(VariableDefinitions), 100);
+        }
+
+        //One row per buffer file: a single tab separated line, keyed by its .json file name
+        private IEnumerable<(string Key, Action<BufferAsset> Populate)> BufferFileRows(string bufferFolderPath)
+        {
             string[] files = Directory.GetFiles(bufferFolderPath, "*.bytes");
             for (int i = 0; i < files.Length; i++)
             {
-                //Reading file
-                string bufferFilePathTmp = files[i];
+                string bufferFileName = Path.GetFileNameWithoutExtension(files[i]) + ".json";
+                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length + " => " + bufferFileName;
 
-                //Construction relative .json path
-                int lastSplitterIndex = bufferFilePathTmp.LastIndexOf(Path.DirectorySeparatorChar);
-                string bufferFilePath = bufferFilePathTmp.Substring(lastSplitterIndex + 1, bufferFilePathTmp.Length - lastSplitterIndex - 1);
-                bufferFilePath = bufferFilePath.Replace(".bytes", ".json");
-
-                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length + " => " + bufferFilePath;
-
-                //Parsing
-                string content = File.ReadAllText(bufferFilePathTmp);
-
-                string[] data = content.Split('\t');
+                string[] data = File.ReadAllText(files[i]).Split('\t');
                 data[data.Length - 1] = data[data.Length - 1].Replace("\r", "").Replace("\n", "");
 
-                BufferAsset entry;
-                if (entries.ContainsKey(bufferFilePath))
-                {
-                    //Compare and update
-                    entry = entries[bufferFilePath];
-                }
-                else
-                {
-                    //New entry
-                    entry = new BufferAsset(VariableDefinitions);
-                }
-
-                entry.PopulateByGameAssetRow(bufferFilePath, data);
-                List<Request> updateReqs = entry.GetUpdateRequests();
-                foreach (Request req in updateReqs)
-                {
-                    updateRequests.Add(req);
-                }
-
-                if (updateRequests.Count >= 100)
-                {
-                    HandleUpdateRequests(ref updateRequests);
-                }
+                yield return (bufferFileName, entry => entry.PopulateByGameAssetRow(bufferFileName, data));
             }
-
-            HandleUpdateRequests(ref updateRequests);
         }
 
-        public override void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors)
-        {
-        }
+        //Rows of this asset are patches, not one line per sheet row, so there is no CSV layout for them
+        public override bool SupportsCsvExport => false;
     }
 }

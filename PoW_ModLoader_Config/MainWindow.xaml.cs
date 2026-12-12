@@ -7,7 +7,6 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -154,7 +153,7 @@ namespace PoW_ModLoader_Config
         }
 
         // Helper to search up the VisualTree
-        private static T FindAnchestor<T>(DependencyObject current)
+        private static T FindAncestor<T>(DependencyObject current)
             where T : DependencyObject
         {
             do
@@ -163,13 +162,15 @@ namespace PoW_ModLoader_Config
                 {
                     return (T)current;
                 }
-                current = VisualTreeHelper.GetParent(current);
+                // VisualTreeHelper.GetParent throws for content elements (a Run inside a TextBlock can be the
+                // OriginalSource of a mouse event), those only have a logical parent
+                current = current is Visual || current is System.Windows.Media.Media3D.Visual3D
+                    ? VisualTreeHelper.GetParent(current)
+                    : LogicalTreeHelper.GetParent(current);
             }
             while (current != null);
             return null;
         }
-
-        private bool InDragAndDropOperation = false;
 
         private void modListView_MouseMove(object sender, MouseEventArgs e)
         {
@@ -181,58 +182,25 @@ namespace PoW_ModLoader_Config
                 (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
                        Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance))
             {
-                Debug.WriteLine("Here--");
-                InDragAndDropOperation = true;
                 // Get the dragged ListViewItem
                 ListView listView = sender as ListView;
-                ListViewItem listViewItem = FindAnchestor<ListViewItem>((DependencyObject)e.OriginalSource);
-                if (listViewItem == null) return;           // Abort
-                                                            // Find the data behind the ListViewItem
-                ModInfo item = (ModInfo)listView.ItemContainerGenerator.ItemFromContainer(listViewItem);
-                if (item == null) return;                   // Abort
-                                                            // Initialize the drag & drop operation
-                startIndex = modListView.SelectedIndex;
+                ListViewItem listViewItem = FindAncestor<ListViewItem>((DependencyObject)e.OriginalSource);
+                if (listViewItem == null) return;
+                ModInfo item = listView.ItemContainerGenerator.ItemFromContainer(listViewItem) as ModInfo;
+                if (item == null) return;
+
+                // The dragged item, not SelectedIndex: PreviewMouseLeftButtonDown runs before the click selects
+                // the item, so SelectedIndex still pointed at the previously selected mod.
+                startIndex = Mods.IndexOf(item);
                 DataObject dragData = new DataObject("ModInfo", item);
 
                 DragDrop.DoDragDrop(listViewItem, dragData, DragDropEffects.Copy | DragDropEffects.Move);
             }
         }
 
-        private ListViewItem GetListViewItem(int index)
-        {
-            if (this.modListView.ItemContainerGenerator.Status != GeneratorStatus.ContainersGenerated)
-                return null;
-
-            return this.modListView.ItemContainerGenerator.ContainerFromIndex(index) as ListViewItem;
-        }
-
-        private bool IsMouseOver(Visual target)
-        {
-            // We need to use MouseUtilities to figure out the cursor coordinates because, during a
-            // drag-drop operation, the WPF mechanisms for getting the coordinates behave strangely.
-
-            Rect bounds = VisualTreeHelper.GetDescendantBounds(target);
-            Point mousePos = MouseUtilities.GetMousePosition(target);
-            return bounds.Contains(mousePos);
-        }
-
         private void modListView_DragOver(object sender, DragEventArgs e)
         {
             e.Effects = DragDropEffects.Move;
-
-            // Update the item which is known to be currently under the drag cursor.
-            int index = -1;
-            for (int i = 0; i < this.Mods.Count; ++i)
-            {
-                ListViewItem item = this.GetListViewItem(i);
-                if (this.IsMouseOver(item))
-                {
-                    index = i;
-                    break;
-                }
-            }
-
-            var ItemUnderDragCursor = index < 0 ? null : this.modListView.Items[index] as ModInfo;
         }
 
         private void modListView_DragEnter(object sender, DragEventArgs e)
@@ -265,7 +233,7 @@ namespace PoW_ModLoader_Config
             {
                 // Get the drop ListViewItem destination
                 ListView listView = sender as ListView;
-                ListViewItem listViewItem = FindAnchestor<ListViewItem>((DependencyObject)e.OriginalSource);
+                ListViewItem listViewItem = FindAncestor<ListViewItem>((DependencyObject)e.OriginalSource);
                 if (listViewItem == null)
                 {
                     // Abort
@@ -284,7 +252,6 @@ namespace PoW_ModLoader_Config
                     Mods.Insert(index, modInfo);
                 }
                 startIndex = -1;        // Done!
-                InDragAndDropOperation = false;
                 UpdateModInfoEntries();
             }
         }

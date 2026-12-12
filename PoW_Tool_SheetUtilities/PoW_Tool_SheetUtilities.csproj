@@ -63,9 +63,6 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Catharsis.Commons, Version=4.0.1.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Catharsis.Commons.4.0.1\lib\net472\Catharsis.Commons.dll</HintPath>
-    </Reference>
     <Reference Include="DeepL.net, Version=1.0.0.0, Culture=neutral, PublicKeyToken=9a2d79e62551bd3c, processorArchitecture=MSIL">
       <HintPath>..\packages\DeepL.net.1.5.0\lib\netstandard2.0\DeepL.net.dll</HintPath>
     </Reference>
@@ -212,16 +209,12 @@
     <Reference Include="UnityEngine, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\packages\Unity3D.SDK.2021.1.14.1\lib\UnityEngine.dll</HintPath>
     </Reference>
-    <Reference Include="Yandex.Translator, Version=2.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\Yandex.Translator.2.0.0\lib\net472\Yandex.Translator.dll</HintPath>
-    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="GoogleSheetConnector.cs" />
     <Compile Include="Handler\BattleAssets\BattleAssetHandler.cs" />
     <Compile Include="Handler\BattleAssets\BufferAssetHandler.cs" />
-    <Compile Include="Handler\CinameticAssetHandler.cs" />
-    <Compile Include="Handler\IFileHandler.cs" />
+    <Compile Include="Handler\CinematicAssetHandler.cs" />
     <Compile Include="Handler\StandardizedTermManager.cs" />
     <Compile Include="Handler\TextAssets\AchievementAssetHandler.cs" />
     <Compile Include="Handler\TextAssets\AdjustmentAssetHandler.cs" />
@@ -261,14 +254,11 @@
     <Compile Include="Handler\AssetHandler.cs" />
     <Compile Include="Handler\TextAssets\TraitAssetHandler.cs" />
     <Compile Include="Handler\TranslationStatEntry.cs" />
+    <Compile Include="ITranslationSource.cs" />
     <Compile Include="KnownTranslationHandler.cs" />
     <Compile Include="MachineTranslator\DeepL.cs" />
-    <Compile Include="MachineTranslator\DeepL_Website.cs" />
-    <Compile Include="MachineTranslator\Dependencies\JsonHelper.cs" />
-    <Compile Include="MachineTranslator\Dependencies\SimpleJson.cs" />
     <Compile Include="MachineTranslator\ITranslator.cs" />
     <Compile Include="MachineTranslator\TranslationManager.cs" />
-    <Compile Include="MachineTranslator\YandexTranslator.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SpreadsheetUpdater.cs" />

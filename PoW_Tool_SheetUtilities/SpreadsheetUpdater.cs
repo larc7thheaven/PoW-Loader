@@ -5,7 +5,6 @@ using System.Threading;
 using Google.Apis.Sheets.v4.Data;
 using PoW_Tool_SheetUtilities.Handler;
 using PoW_Tool_SheetUtilities.Handler.BattleAssets;
-using PoW_Tool_SheetUtilities.Handler.BufferAssets;
 using PoW_Tool_SheetUtilities.Handler.TextAssets;
 
 namespace PoW_Tool_SheetUtilities
@@ -19,7 +18,7 @@ namespace PoW_Tool_SheetUtilities
             new MantraAssetHandler(),
             new BufferAssetHandler(),
             new AdjustmentAssetHandler(),
-            new CinameticAssetHandler(),
+            new CinematicAssetHandler(),
             new NoteDescriptionAssetHandler(),
             new GameFormulaAssetHandler(),
             new HelpAssetHandler(),
@@ -105,77 +104,70 @@ namespace PoW_Tool_SheetUtilities
             }
         }
 
-        public static void UpdateSpreadsheetsFromGameFiles(string sheetFilter = null)
+        //Google API and network failures are worth retrying, a wrong sheet id, a changed asset format or an
+        //unwritable path is not: those fail at once instead of looping
+        private static bool IsTransient(Exception e)
         {
-            //Get input folder path
-            string workingDirectory = Environment.CurrentDirectory;
-            string inputFolder = workingDirectory + Path.DirectorySeparatorChar + "Input";
-            List<AssetHandler> handlers = SelectHandlers(sheetFilter);
-            foreach (AssetHandler handler in handlers)
-            {
-                handler.UpdateSheetFromGameFile(inputFolder);
-                Throttle(handlers.Count, 5000);
-            }
+            return e is Google.GoogleApiException
+                || e is System.Net.Http.HttpRequestException
+                || e is System.Net.WebException
+                || e is System.Threading.Tasks.TaskCanceledException;
         }
 
-        public static void ExportToMod(string BuildGameDataFromSheet, string sheetFilter = null)
+        //Runs operation on every handler, retrying transient failures, with the same throttling between sheets
+        private static void ForEachHandler(List<AssetHandler> handlers, Action<AssetHandler> operation, int throttleMilliseconds)
         {
-            List<AssetHandler> handlers = SelectHandlers(sheetFilter);
-            foreach (AssetHandler handler in handlers)
-            {
-                handler.BuildGameDataFromSheet(BuildGameDataFromSheet);
-                Throttle(handlers.Count, 5000);
-            }
-        }
+            const int attempts = 3;
+            const int retryDelayMilliseconds = 30000;
 
-        internal static void GetTranslationStats(ref List<TranslationStatEntry> stats, string sheetFilter = null)
-        {
-            List<AssetHandler> handlers = SelectHandlers(sheetFilter);
             foreach (AssetHandler handler in handlers)
             {
-                //Retry instead of aborting the whole run: a single failed sheet would silently shrink every total
-                const int attempts = 3;
                 for (int attempt = 1; ; attempt++)
                 {
                     try
                     {
-                        handler.GetTranslationStats(ref stats);
+                        operation(handler);
                         break;
                     }
-                    catch (Exception e) when (attempt < attempts)
+                    catch (Exception e) when (attempt < attempts && IsTransient(e))
                     {
                         Console.WriteLine("Attempt " + attempt + " for " + handler.AssetName + " failed, retrying: " + e.Message);
-                        Thread.Sleep(15000);
+                        Thread.Sleep(retryDelayMilliseconds);
                     }
                 }
 
-                Throttle(handlers.Count, 10000);
+                Throttle(handlers.Count, throttleMilliseconds);
             }
         }
 
-        internal static void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors, string sheetFilter = null)
+        public static void UpdateSpreadsheetsFromGameFiles(string sheetFilter = null)
         {
-            List<AssetHandler> handlers = SelectHandlers(sheetFilter);
-            foreach (AssetHandler handler in handlers)
-            {
-                bool success = false;
-                while (!success)
-                {
-                    try
-                    {
-                        handler.ExportTranslatedLinesToCSV(outPath, ref acceptableColors);
-                        success = true;
-                    }
-                    catch (Exception e)
-                    {
-                        Console.WriteLine(e);
-                        //Always back off after a failure, even for a single sheet, or this spins on the API
-                        Thread.Sleep(60000);
-                    }
-                }
+            string inputFolder = Environment.CurrentDirectory + Path.DirectorySeparatorChar + "Input";
+            ForEachHandler(SelectHandlers(sheetFilter), handler => handler.UpdateSheetFromGameFile(inputFolder), 5000);
+        }
 
-                Throttle(handlers.Count, 60000);
+        public static void ExportToMod(string outputFolder, string sheetFilter = null)
+        {
+            ForEachHandler(SelectHandlers(sheetFilter), handler => handler.BuildGameDataFromSheet(outputFolder), 5000);
+        }
+
+        internal static void GetTranslationStats(List<TranslationStatEntry> stats, string sheetFilter = null)
+        {
+            ForEachHandler(SelectHandlers(sheetFilter), handler => handler.GetTranslationStats(stats), 10000);
+        }
+
+        internal static void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors, string sheetFilter = null)
+        {
+            List<AssetHandler> supported = new List<AssetHandler>();
+            foreach (AssetHandler handler in SelectHandlers(sheetFilter))
+            {
+                if (handler.SupportsCsvExport)
+                    supported.Add(handler);
+                else
+                    Console.WriteLine("Skipping " + handler.AssetName + ": CSV export is not supported for this asset");
             }
+
+            ForEachHandler(supported, handler => handler.ExportTranslatedLinesToCSV(outPath, acceptableColors), 60000);
         }
     }
 }

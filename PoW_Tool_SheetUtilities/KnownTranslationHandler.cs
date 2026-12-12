@@ -22,21 +22,17 @@ namespace PoW_Tool_SheetUtilities
 
         private Dictionary<string, string> _KnownTranslations = new Dictionary<string, string>();
 
-        public string? GetKnownTranslation(string original)
+        public bool TryGetKnownTranslation(string original, out string translation)
         {
-            string outValue;
-            if (!_KnownTranslations.TryGetValue(original, out outValue))
-                outValue = null;
-
-            return outValue;
+            return _KnownTranslations.TryGetValue(original, out translation);
         }
 
         public void AddTranslation(string original, string translation)
         {
-            if (string.IsNullOrEmpty(original) || original == "" || original == "0")
+            if (string.IsNullOrEmpty(original) || original == "0")
                 return;
 
-            if (string.IsNullOrEmpty(translation) || translation == "" || translation == "0")
+            if (string.IsNullOrEmpty(translation) || translation == "0")
             {
                 Console.ForegroundColor = ConsoleColor.DarkBlue;
                 Console.WriteLine("Suspicious Translation added to KnownTranslationManager \"" + original + "\" => \"" + translation + "\"");
