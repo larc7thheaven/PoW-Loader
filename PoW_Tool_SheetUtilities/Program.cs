@@ -32,35 +32,36 @@ namespace PoW_Tool_SheetUtilities
             int variableAmount = 0;
 
             string[] exampleEntry = null;
-            System.IO.StreamReader reader = new System.IO.StreamReader(filePath);
-            while ((line = reader.ReadLine()) != null)
+            using (StreamReader reader = new StreamReader(filePath))
             {
-                string[] data = line.Split('\t');
-                variableAmount = data.Length;
-                if (exampleEntry == null)
+                while ((line = reader.ReadLine()) != null)
                 {
-                    exampleEntry = new string[variableAmount];
-                }
-                for (int i = 0; i < variableAmount; i++)
-                {
-                    if (!string.IsNullOrEmpty(data[i]) && (string.IsNullOrEmpty(exampleEntry[i]) || exampleEntry[i] == "0" || data[i].Length > exampleEntry[i].Length))
+                    string[] data = line.Split('\t');
+                    variableAmount = data.Length;
+                    if (exampleEntry == null)
                     {
-                        exampleEntry[i] = data[i];
+                        exampleEntry = new string[variableAmount];
+                    }
+                    for (int i = 0; i < variableAmount; i++)
+                    {
+                        if (!string.IsNullOrEmpty(data[i]) && (string.IsNullOrEmpty(exampleEntry[i]) || exampleEntry[i] == "0" || data[i].Length > exampleEntry[i].Length))
+                        {
+                            exampleEntry[i] = data[i];
+                        }
                     }
                 }
-            }
 
-            if (exampleEntry != null)
-            {
-                Console.WriteLine("Variable count: " + variableAmount);
-                Console.WriteLine("Example values (this is not an existing entry, but glued together so all values are as representative as possible): ");
-                for (int i = 0; i < variableAmount; i++)
+                if (exampleEntry != null)
                 {
-                    Console.WriteLine("\t\t" + i + ": " + exampleEntry[i]);
+                    Console.WriteLine("Variable count: " + variableAmount);
+                    Console.WriteLine("Example values (this is not an existing entry, but glued together so all values are as representative as possible): ");
+                    for (int i = 0; i < variableAmount; i++)
+                    {
+                        Console.WriteLine("\t\t" + i + ": " + exampleEntry[i]);
+                    }
                 }
-            }
 
-            reader.Close();
+            }
         }
 
         private static void Export(string target = null, string sheetFilter = null)
@@ -90,8 +91,7 @@ namespace PoW_Tool_SheetUtilities
                     break;
 
                 default:
-                    Console.WriteLine("ERROR: Invalid option!");
-                    return;
+                    throw new ArgumentException("Unknown build target '" + target + "', use output or mod");
             }
 
             SpreadsheetUpdater.ExportToMod(outputFolder, sheetFilter);
@@ -164,7 +164,7 @@ namespace PoW_Tool_SheetUtilities
             };
             stats.Add(unknownStats);
 
-            SpreadsheetUpdater.GetTranslationStats(ref stats, sheetFilter);
+            SpreadsheetUpdater.GetTranslationStats(stats, sheetFilter);
 
             Console.WriteLine("");
             int totalLines = 0;
@@ -193,44 +193,9 @@ namespace PoW_Tool_SheetUtilities
 
             string workingDirectory = Environment.CurrentDirectory;
             string outPath = workingDirectory + Path.DirectorySeparatorChar + "ExportOutput";
-            SpreadsheetUpdater.ExportTranslatedLinesToCSV(outPath, ref acceptableColors, sheetFilter);
+            SpreadsheetUpdater.ExportTranslatedLinesToCSV(outPath, acceptableColors, sheetFilter);
         }
 
-
-        private static void TestTranslation()
-        {
-            string PreContext = "凭你那点Cheap Tricks，也敢做我们的对手？哈哈哈！一边凉快去吧！";
-            string Text = "Earth Dragon Sect没教过你们礼数？";
-            string PostContext = "你⋯⋯什麽意思?";
-
-            DeepL_Website translator = new DeepL_Website();
-
-            while (true)
-            {
-                for (int i = 0; i < 150; ++i)
-                {
-                    var req = new TranslationRequest(Text, new string[] { PreContext }, new string[] { PostContext }, Text);
-                    translator.AddTranslationRequest(ref req);
-                }
-                Task t = translator.ForceTranslate();
-                t.Wait();
-            }
-        }
-
-        private static string TestRegexPattern = @"{ \\""BattleResultAddSecondaryGoal\\"" : \\"".*\\""}";
-        private static Regex TestRegex = new Regex(TestRegexPattern);
-
-        private static void TestRegexInput()
-        {
-            string testText = File.ReadAllText("RegexTestInput.txt");
-
-            var m = TestRegex.Match(testText);
-            while (m.Success)
-            {
-                Console.WriteLine(m.ToString());
-                m = m.NextMatch();
-            }
-        }
 
         private const string UsageText =
             "Usage: SheetUtilities [command] [options]\n" +
@@ -364,41 +329,51 @@ namespace PoW_Tool_SheetUtilities
 
             var input = Console.ReadKey().KeyChar;
             Console.WriteLine("\r          \n");
-            switch (input)
+            int exitCode = 0;
+            try
             {
-                case '1':
-                    Console.WriteLine("Updating spreadsheets after game update...");
-                    UpdateSpreadsheets();
-                    break;
+                switch (input)
+                {
+                    case '1':
+                        Console.WriteLine("Updating spreadsheets after game update...");
+                        UpdateSpreadsheets();
+                        break;
 
-                case '2':
-                    Console.WriteLine("Building English Mod data from spreadsheets...");
-                    Export();
-                    break;
+                    case '2':
+                        Console.WriteLine("Building English Mod data from spreadsheets...");
+                        Export();
+                        break;
 
-                case '3':
-                    Console.WriteLine("Checking Asset Formats...");
-                    CheckAssetFormat();
-                    break;
+                    case '3':
+                        Console.WriteLine("Checking Asset Formats...");
+                        CheckAssetFormat();
+                        break;
 
-                case '4':
-                    Console.WriteLine("Getting Translation Stats...");
-                    GetTranslationStats();
-                    break;
+                    case '4':
+                        Console.WriteLine("Getting Translation Stats...");
+                        GetTranslationStats();
+                        break;
                 
-                case '5':
-                    Console.WriteLine("Exporting to CSV...");
-                    ExportTranslatedToCSV();
-                    break;
+                    case '5':
+                        Console.WriteLine("Exporting to CSV...");
+                        ExportTranslatedToCSV();
+                        break;
 
-                default:
-                    Console.WriteLine("ERROR: Invalid option!");
-                    break;
+                    default:
+                        Console.WriteLine("ERROR: Invalid option!");
+                        exitCode = 1;
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("ERROR: " + e.Message);
+                exitCode = 1;
             }
 
             Console.WriteLine("Finished! Press any button to exit...");
             Console.ReadKey();
-            return 0;
+            return exitCode;
         }
     }
 }

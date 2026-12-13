@@ -21,7 +21,7 @@ namespace PoWDevTools
 
         private void Awake()
         {
-            //Patching hook by hook (DevTools does not reference ModAPI), so one hook broken
+            //Patching hook by hook (like ModAPI.HookPatcher, which DevTools does not reference), so one hook broken
             //by a game update does not stop all the others
             Harmony harmony = new Harmony("pow.devtools");
             foreach (System.Type type in AccessTools.GetTypesFromAssembly(typeof(DevToolsPlugin).Assembly))

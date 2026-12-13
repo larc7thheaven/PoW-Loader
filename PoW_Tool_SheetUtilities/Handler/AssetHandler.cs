@@ -102,9 +102,13 @@ namespace PoW_Tool_SheetUtilities.Handler
         //"B6D7A8" -> Color. Divides by 255.0f on purpose: 0xB6 / 255 is integer division and collapses to 0
         public static Color FromHex(string hex)
         {
-            if (hex.StartsWith("#"))
+            if (hex != null && hex.StartsWith("#"))
             {
                 hex = hex.Substring(1);
+            }
+            if (hex == null || hex.Length != 6)
+            {
+                throw new FormatException("Expected a colour as RRGGBB, got \"" + hex + "\"");
             }
 
             return new Color()
@@ -146,42 +150,55 @@ namespace PoW_Tool_SheetUtilities.Handler
             Definition = varDef;
         }
 
-        private string GetOneColumnAndGoForward(IList<object> row, ref int columnIndex)
+        /// <summary>
+        /// Number of spreadsheet columns a variable of the given kind occupies:
+        /// NoTranslate = Original; MachineTL = Translation, Original; Translate = Translation, Original, Standardized Term Locator.
+        /// </summary>
+        public static int ColumnCount(AssetVariableType type)
         {
-            if (columnIndex < row.Count)
+            switch (type)
             {
-                return (string)row[columnIndex++];
+                case AssetVariableType.NoTranslate: return 1;
+                case AssetVariableType.MachineTL: return 2;
+                default: return 3;
             }
+        }
 
-            columnIndex++;
-            return "";
+        public int ColumnCount()
+        {
+            return ColumnCount(Definition.VariableType);
+        }
+
+        internal static string CellAt(IList<object> row, int columnIndex)
+        {
+            //The API can hand out numbers (or null) as well as strings, a cast would throw for those
+            return columnIndex < row.Count ? row[columnIndex]?.ToString() ?? "" : "";
         }
 
         public void ParseSheetData(IList<object> row, ref int columnIndex)
         {
-            if (Definition.VariableType == AssetVariableType.NoTranslate)
+            int start = columnIndex;
+            columnIndex += ColumnCount();
+
+            switch (Definition.VariableType)
             {
-                //Simple variable
-                OriginalValue = GetOneColumnAndGoForward(row, ref columnIndex);
-                Translation = OriginalValue;
-                StandardizedTermLocator = OriginalValue;
-            }
-            else if (Definition.VariableType == AssetVariableType.MachineTL)
-            {
-                //Translation + Original
-                Translation = GetOneColumnAndGoForward(row, ref columnIndex);
-                OriginalValue = GetOneColumnAndGoForward(row, ref columnIndex);
-                StandardizedTermLocator = OriginalValue;
-            }
-            else
-            {
-                /*
-                    We want to translate this variable:
-                    There will be 4 Entries: Translated, Original Value and Standardized Term Locator
-                */
-                Translation = GetOneColumnAndGoForward(row, ref columnIndex); ;
-                OriginalValue = GetOneColumnAndGoForward(row, ref columnIndex); ;
-                StandardizedTermLocator = GetOneColumnAndGoForward(row, ref columnIndex); ;
+                case AssetVariableType.NoTranslate:
+                    OriginalValue = CellAt(row, start);
+                    Translation = OriginalValue;
+                    StandardizedTermLocator = OriginalValue;
+                    break;
+
+                case AssetVariableType.MachineTL:
+                    Translation = CellAt(row, start);
+                    OriginalValue = CellAt(row, start + 1);
+                    StandardizedTermLocator = OriginalValue;
+                    break;
+
+                default:
+                    Translation = CellAt(row, start);
+                    OriginalValue = CellAt(row, start + 1);
+                    StandardizedTermLocator = CellAt(row, start + 2);
+                    break;
             }
         }
 
@@ -203,87 +220,64 @@ namespace PoW_Tool_SheetUtilities.Handler
             return s.Any(c => IsChineseCharacter(c));
         }
 
-        public List<Request> GenerateUpdateRequests(int row, ref int columnIndex)
+        private static CellData TextCell(string value)
         {
+            return new CellData() { UserEnteredValue = new ExtendedValue() { StringValue = value } };
+        }
+
+        private static CellData TextCell(string value, Color backgroundColor)
+        {
+            CellData cell = TextCell(value);
+            cell.UserEnteredFormat = new CellFormat() { BackgroundColor = backgroundColor };
+            return cell;
+        }
+
+        /// <summary>
+        /// Builds a request that writes <paramref name="cells"/> into one row, starting at <paramref name="column"/>.
+        /// </summary>
+        private static Request UpdateCellsRequest(int row, int column, List<CellData> cells, string fields)
+        {
+            return new Request()
+            {
+                UpdateCells = new UpdateCellsRequest
+                {
+                    Range = new GridRange()
+                    {
+                        SheetId = 0,
+                        StartRowIndex = row,
+                        EndRowIndex = row + 1,
+                        StartColumnIndex = column,
+                        EndColumnIndex = column + cells.Count
+                    },
+                    Rows = new List<RowData> { new RowData() { Values = cells } },
+                    Fields = fields
+                }
+            };
+        }
+
+        public List<Request> GenerateUpdateRequests(int row, ref int columnIndex, ITranslationSource translations)
+        {
+            int start = columnIndex;
+            columnIndex += ColumnCount();
+
             List<Request> updateRequests = new List<Request>();
             if (Definition.VariableType == AssetVariableType.NoTranslate)
             {
                 //Simple variable. We just compare and update if needed
                 if (OriginalValue != NewOriginalValue)
                 {
-                    Request updateValueReq = new Request();
-                    updateValueReq.UpdateCells = new UpdateCellsRequest
-                    {
-                        Range = new GridRange()
-                        {
-                            SheetId = 0,
-                            StartRowIndex = row,
-                            EndRowIndex = row + 1,
-                            StartColumnIndex = columnIndex,
-                            EndColumnIndex = columnIndex + 1
-                        },
-                        Rows = new List<RowData>
-                        {
-                            new RowData()
-                            {
-                                Values = new List<CellData>()
-                                {
-                                    new CellData()
-                                    {
-                                        UserEnteredValue = new ExtendedValue() { StringValue = NewOriginalValue }
-                                    },
-                                }
-                            },
-                        },
-                        Fields = "userEnteredValue"
-                    };
-                    updateRequests.Add(updateValueReq);
+                    updateRequests.Add(UpdateCellsRequest(row, start, new List<CellData> { TextCell(NewOriginalValue) }, "userEnteredValue"));
                     OriginalValue = NewOriginalValue;
                 }
-                columnIndex++; //Original Value
             }
             else if (Definition.VariableType == AssetVariableType.MachineTL)
             {
                 if (OriginalValue != NewOriginalValue)
                 {
-                    //We get a new ML Translation
-                    Translation = MachineTranslator.TranslationManager.GetInstance().Translate(NewOriginalValue, new string[0], new string[0], NewStandardizedTermLocator);
-
-                    //We update the translation and the original
-                    Request updateReq = new Request();
-                    updateReq.UpdateCells = new UpdateCellsRequest
-                    {
-                        Range = new GridRange()
-                        {
-                            SheetId = 0,
-                            StartRowIndex = row,
-                            EndRowIndex = row + 1,
-                            StartColumnIndex = columnIndex,
-                            EndColumnIndex = columnIndex + 2
-                        },
-                        Rows = new List<RowData>()
-                            {
-                                new RowData()
-                                {
-                                    Values = new List<CellData>()
-                                    {
-                                        new CellData()
-                                        {
-                                            UserEnteredValue = new ExtendedValue() { StringValue = Translation},
-                                        },
-                                        new CellData()
-                                        {
-                                            UserEnteredValue = new ExtendedValue() { StringValue = NewOriginalValue},
-                                        },
-                                    }
-                                },
-                            },
-                        Fields = "userEnteredValue",
-                    };
-                    updateRequests.Add(updateReq);
+                    //We get a new ML Translation and update the translation and the original
+                    Translation = translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator);
+                    updateRequests.Add(UpdateCellsRequest(row, start, new List<CellData> { TextCell(Translation), TextCell(NewOriginalValue) }, "userEnteredValue"));
                 }
-                columnIndex++; //Translation
-                columnIndex++; //OriginalValue
             }
             else
             {
@@ -292,219 +286,70 @@ namespace PoW_Tool_SheetUtilities.Handler
                 if (!string.IsNullOrEmpty(NewOriginalValue) && string.IsNullOrEmpty(Translation))
                 {
                     MLTranslationAdded = true;
-                    if (Definition.AutoML)
-                    {
-                        Translation = MachineTranslator.TranslationManager.GetInstance().Translate(NewOriginalValue, new string[0], new string[0], NewStandardizedTermLocator);
-                    }
-                    else
-                    {
-                        Translation = OriginalValue;
-                    }
+                    Translation = Definition.AutoML ? translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator) : OriginalValue;
                 }
 
                 if (OriginalValue != NewOriginalValue || MLTranslationAdded)
                 {
                     //We want to first mark the translation as needing to be rechecked
+                    Color fColor = NeedsCheckColor;
+
+                    if (string.IsNullOrEmpty(Translation) || Translation == "0")
                     {
-                        Request updateReq = new Request();
-                        Color fColor = NeedsCheckColor;
-
-                        if (string.IsNullOrEmpty(Translation) || Translation == "0")
-                        {
-                            fColor = TranslatedColor;
-                        }
-                        else if (MLTranslationAdded)
-                        {
-                            fColor = MTLColor;
-                        }
-
-                        if (Definition.IsScriptField_FilterNoText)
-                        {
-                            Translation = NewOriginalValue;
-                            if (!IsStringContainsChineseCharacters(NewOriginalValue))
-                            {
-                                fColor = TranslatedColor;
-                            }
-                            else
-                            {
-                                fColor = NeedsCheckColor;
-                            }
-                        }
-
-                        //We check if there is a known translation for the new text (happens if they shuffle ids), if yes we update the translation
-                        string? knownTranslation = KnownTranslationHandler.GetInstance().GetKnownTranslation(OriginalValue);
-                        bool hasKnownTranslation = knownTranslation != null;
-                        if (hasKnownTranslation)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Blue;
-                            Console.WriteLine("Found known translation for \"" + OriginalValue + "\" => \"" + knownTranslation + "\" (Did the ids change?)");
-                            Console.ForegroundColor = ConsoleColor.White;
-                            Translation = knownTranslation;
-                        }
-
-                        updateReq.UpdateCells = new UpdateCellsRequest
-                        {
-                            Range = new GridRange()
-                            {
-                                SheetId = 0,
-                                StartRowIndex = row,
-                                EndRowIndex = row + 1,
-                                StartColumnIndex = columnIndex,
-                                EndColumnIndex = columnIndex + 1
-                            },
-                            Rows = new List<RowData>()
-                            {
-                                new RowData()
-                                {
-                                    Values = new List<CellData>()
-                                    {
-                                        new CellData()
-                                        {
-                                            UserEnteredValue = new ExtendedValue() { StringValue = Translation},
-                                            UserEnteredFormat = new CellFormat()
-                                            {
-                                                BackgroundColor = fColor
-                                            }
-                                        },
-                                    }
-                                },
-                            },
-                            Fields = "userEnteredValue,userEnteredFormat",
-                        };
-                        columnIndex++; //Translation
-                        updateRequests.Add(updateReq);
+                        fColor = TranslatedColor;
                     }
+                    else if (MLTranslationAdded)
+                    {
+                        fColor = MTLColor;
+                    }
+
+                    if (Definition.IsScriptField_FilterNoText)
+                    {
+                        Translation = NewOriginalValue;
+                        fColor = IsStringContainsChineseCharacters(NewOriginalValue) ? NeedsCheckColor : TranslatedColor;
+                    }
+
+                    //We check if there is a known translation for the new text (happens if they shuffle ids), if yes we update the translation
+                    string knownTranslation = translations.GetKnownTranslation(NewOriginalValue);
+                    if (knownTranslation != null)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Blue;
+                        Console.WriteLine("Found known translation for \"" + NewOriginalValue + "\" => \"" + knownTranslation + "\" (Did the ids change?)");
+                        Console.ForegroundColor = ConsoleColor.White;
+                        Translation = knownTranslation;
+                    }
+
+                    updateRequests.Add(UpdateCellsRequest(row, start, new List<CellData> { TextCell(Translation, fColor) }, "userEnteredValue,userEnteredFormat"));
+
                     //We update OriginalValue
                     OriginalValue = NewOriginalValue;
-                    {
-                        Request updateValueReq = new Request();
-                        updateValueReq.UpdateCells = new UpdateCellsRequest
-                        {
-                            Range = new GridRange()
-                            {
-                                SheetId = 0,
-                                StartRowIndex = row,
-                                EndRowIndex = row + 1,
-                                StartColumnIndex = columnIndex,
-                                EndColumnIndex = columnIndex + 1
-                            },
-                            Rows = new List<RowData>
-                            {
-                                new RowData()
-                                {
-                                    Values = new List<CellData>()
-                                    {
-                                        new CellData()
-                                        {
-                                            UserEnteredValue = new ExtendedValue() { StringValue = OriginalValue }
-                                        },
-                                    }
-                                },
-                            },
-                            Fields = "userEnteredValue"
-                        };
-                        columnIndex++; //Original
-                        updateRequests.Add(updateValueReq);
-                    }
-                }
-                else
-                {
-                    columnIndex++; //Translation
-                    columnIndex++; //Original
+                    updateRequests.Add(UpdateCellsRequest(row, start + 1, new List<CellData> { TextCell(OriginalValue) }, "userEnteredValue"));
                 }
 
                 //Checking Standardized Term Locator.
                 if (NewStandardizedTermLocator != StandardizedTermLocator)
                 {
-                    Request updateValueReq = new Request();
-                    updateValueReq.UpdateCells = new UpdateCellsRequest
-                    {
-                        Range = new GridRange()
-                        {
-                            SheetId = 0,
-                            StartRowIndex = row,
-                            EndRowIndex = row + 1,
-                            StartColumnIndex = columnIndex,
-                            EndColumnIndex = columnIndex + 1
-                        },
-                        Rows = new List<RowData>
-                        {
-                            new RowData()
-                            {
-                                Values = new List<CellData>()
-                                {
-                                    new CellData()
-                                    {
-                                        UserEnteredValue = new ExtendedValue() { StringValue = NewStandardizedTermLocator }
-                                    },
-                                }
-                            },
-                        },
-                        Fields = "userEnteredValue"
-                    };
-                    updateRequests.Add(updateValueReq);
+                    updateRequests.Add(UpdateCellsRequest(row, start + 2, new List<CellData> { TextCell(NewStandardizedTermLocator) }, "userEnteredValue"));
                 }
-                columnIndex++; //StandarizedTermLocator
             }
 
-            //if (Translation.Contains(@"""") && !Translation.Contains(@"\"""))
-            //{
-            //    Console.ForegroundColor = ConsoleColor.Red;
-            //    Console.WriteLine("Questionable quotes in translation " + Translation + " in variable with definition " + Definition.ToString());
-            //    Console.ForegroundColor = ConsoleColor.White;
-            //}
             return updateRequests;
         }
 
-        public List<CellData> GenerateAppendCellData()
+        public List<CellData> GenerateAppendCellData(ITranslationSource translations)
         {
             if (Definition.VariableType == AssetVariableType.NoTranslate)
             {
-                return new List<CellData>()
-                {
-                    new CellData()
-                    {
-                        UserEnteredValue = new ExtendedValue() { StringValue = NewOriginalValue },
-                        UserEnteredFormat = new CellFormat()
-                        {
-                            BackgroundColor = DoNotTouchColor,
-                        }
-                    }
-                };
+                return new List<CellData>() { TextCell(NewOriginalValue, DoNotTouchColor) };
             }
             else if (Definition.VariableType == AssetVariableType.MachineTL)
             {
-                Translation = MachineTranslator.TranslationManager.GetInstance().Translate(NewOriginalValue, new string[0], new string[0], NewStandardizedTermLocator);
-                return new List<CellData>()
-                {
-                    new CellData()
-                    {
-                        UserEnteredValue = new ExtendedValue() { StringValue = Translation },
-                        UserEnteredFormat = new CellFormat()
-                        {
-                            BackgroundColor = DoNotTouchColor,
-                        }
-                    },
-                    new CellData()
-                    {
-                        UserEnteredValue = new ExtendedValue() { StringValue = NewOriginalValue},
-                        UserEnteredFormat = new CellFormat()
-                        {
-                            BackgroundColor = DoNotTouchColor,
-                        }
-                    },
-                };
+                Translation = translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator);
+                return new List<CellData>() { TextCell(Translation, DoNotTouchColor), TextCell(NewOriginalValue, DoNotTouchColor) };
             }
             else
             {
-                if (Definition.AutoML)
-                {
-                    Translation = MachineTranslator.TranslationManager.GetInstance().Translate(NewOriginalValue, new string[0], new string[0], NewStandardizedTermLocator);
-                }
-                else
-                {
-                    Translation = OriginalValue;
-                }
+                Translation = Definition.AutoML ? translations.MachineTranslate(NewOriginalValue, NewStandardizedTermLocator) : OriginalValue;
 
                 Color fColor = MTLColor;
                 if (string.IsNullOrEmpty(Translation) || Translation == "0" || (Definition.IsScriptField_FilterNoText && !IsStringContainsChineseCharacters(NewOriginalValue)))
@@ -514,44 +359,16 @@ namespace PoW_Tool_SheetUtilities.Handler
 
                 return new List<CellData>()
                 {
-                    new CellData()
-                    {
-                        UserEnteredValue = new ExtendedValue() { StringValue = Translation },
-                        UserEnteredFormat = new CellFormat()
-                        {
-                            BackgroundColor = fColor,
-                        }
-                    },
-                    new CellData()
-                    {
-                        UserEnteredValue = new ExtendedValue() { StringValue = NewOriginalValue},
-                    },
-                    new CellData()
-                    {
-                        UserEnteredValue = new ExtendedValue() { StringValue = NewStandardizedTermLocator},
-                        UserEnteredFormat = new CellFormat()
-                        {
-                            BackgroundColor = StandardizedTermColor,
-                        }
-                    }
+                    TextCell(Translation, fColor),
+                    TextCell(NewOriginalValue),
+                    TextCell(NewStandardizedTermLocator, StandardizedTermColor)
                 };
             }
         }
 
         public void AppendToFile(StreamWriter sw)
         {
-            if (Definition.VariableType == AssetVariableType.NoTranslate)
-            {
-                sw.Write(OriginalValue);
-            }
-            else if (Definition.VariableType == AssetVariableType.MachineTL)
-            {
-                sw.Write(OriginalValue);
-            }
-            else
-            {
-                sw.Write(Translation);
-            }
+            sw.Write(Definition.VariableType == AssetVariableType.Translate ? Translation : OriginalValue);
         }
 
         private int _GetWordCount(string text)
@@ -578,67 +395,53 @@ namespace PoW_Tool_SheetUtilities.Handler
             return wordCount;
         }
 
-        public bool IsTranslated(SheetCellWithColor[] rowRaw, ref int columnIndex, ref List<Color> acceptableColors)
+        public bool IsTranslated(SheetCellWithColor[] rowRaw, ref int columnIndex, List<Color> acceptableColors)
         {
-	        if (Definition.VariableType == AssetVariableType.NoTranslate)
-	        {
-		        columnIndex++; //Original
-		        return true;
-	        }
-	        else if (Definition.VariableType == AssetVariableType.MachineTL)
-	        {
-		        columnIndex++; //MTL
-		        columnIndex++; //Original
-		        return true;
-	        }
-	        else
-	        {
-		        Color colorOfEntry = rowRaw[columnIndex].Color;
-                foreach (var color in acceptableColors)
-                {
-	                if (ColorHelper.IsSameColor(color, colorOfEntry))
-		                return true;
-                }
+            int start = columnIndex;
+            columnIndex += ColumnCount();
 
+            if (Definition.VariableType != AssetVariableType.Translate)
+                return true;
+
+            //The API leaves out trailing empty cells, so a short row has no translation here
+            if (start >= rowRaw.Length)
                 return false;
-	        }
+
+            Color colorOfEntry = rowRaw[start].Color;
+            foreach (var color in acceptableColors)
+            {
+                if (ColorHelper.IsSameColor(color, colorOfEntry))
+                    return true;
+            }
+
+            return false;
         }
 
-        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, ref int columnIndex, ref List<TranslationStatEntry> stats)
+        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, ref int columnIndex, List<TranslationStatEntry> stats)
         {
-            if (Definition.VariableType == AssetVariableType.NoTranslate)
-            {
-                columnIndex++; //Original
-                return;
-            }
-            else if (Definition.VariableType == AssetVariableType.MachineTL)
-            {
-                columnIndex++; //MTL
-                columnIndex++; //Original
-                return;
-            }
-            else
-            {
-                Color colorOfEntry = rowRaw[columnIndex].Color;
-                string value = rowRaw[columnIndex++].Value; //Translation
-                columnIndex++;//Original
-                columnIndex++;//Standardized Term Locator
-                if (string.IsNullOrWhiteSpace(value) || value == "0" || ColorHelper.IsUnfilled(colorOfEntry))
-                {
-                    return;
-                }
+            int start = columnIndex;
+            columnIndex += ColumnCount();
 
-                for (int i = 0; i < stats.Count; i++)
+            if (Definition.VariableType != AssetVariableType.Translate || start >= rowRaw.Length)
+                return;
+
+            Color colorOfEntry = rowRaw[start].Color;
+            string value = rowRaw[start].Value; //Translation
+            if (string.IsNullOrWhiteSpace(value) || value == "0" || ColorHelper.IsUnfilled(colorOfEntry))
+            {
+                return;
+            }
+
+            for (int i = 0; i < stats.Count; i++)
+            {
+                //MatchAll has to be tested outside of the color list: the catch all bucket has none,
+                //so testing it inside the loop meant unknown colors were counted nowhere at all
+                if (stats[i].MatchAll || stats[i].Matches(colorOfEntry))
                 {
-                    //MatchAll has to be tested outside of the color list: the catch all bucket has none,
-                    //so testing it inside the loop meant unknown colors were counted nowhere at all
-                    if (stats[i].MatchAll || stats[i].Matches(colorOfEntry))
-                    {
-                        stats[i].LineCount += 1;
-                        stats[i].WordCount += _GetWordCount(value);
-                        stats[i].NoteColor(colorOfEntry);
-                        break;
-                    }
+                    stats[i].LineCount += 1;
+                    stats[i].WordCount += _GetWordCount(value);
+                    stats[i].NoteColor(colorOfEntry);
+                    break;
                 }
             }
         }
@@ -687,7 +490,11 @@ namespace PoW_Tool_SheetUtilities.Handler
                 Variables[i].SetNewOriginal(row[columnIndex++]);
         }
 
-        public List<Request> GetUpdateRequests()
+        /// <summary>
+        /// Compares the values set by PopulateByGameAssetRow with the sheet, machine translates new or changed
+        /// texts (updating this entry's translations) and returns the Sheets requests that write the changes.
+        /// </summary>
+        public List<Request> TranslateAndBuildUpdateRequests(ITranslationSource translations)
         {
             List<Request> requests = new List<Request>();
             if (Row >= 1)
@@ -695,7 +502,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 int columnIndex = 0;
                 for (int i = 0; i < VariableDefinitions.Count; i++)
                 {
-                    List<Request> newReuests = Variables[i].GenerateUpdateRequests(Row, ref columnIndex);
+                    List<Request> newReuests = Variables[i].GenerateUpdateRequests(Row, ref columnIndex, translations);
                     foreach (Request req in newReuests)
                     {
                         requests.Add(req);
@@ -707,7 +514,7 @@ namespace PoW_Tool_SheetUtilities.Handler
                 List<CellData> cellData = new List<CellData>();
                 for (int i = 0; i < VariableDefinitions.Count; i++)
                 {
-                    List<CellData> newCellData = Variables[i].GenerateAppendCellData();
+                    List<CellData> newCellData = Variables[i].GenerateAppendCellData(translations);
                     foreach (CellData cd in newCellData)
                     {
                         cellData.Add(cd);
@@ -733,7 +540,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             return requests;
         }
 
-        public void AppendToFile(StreamWriter sw, AssetEntry thisEntry)
+        public void AppendToFile(StreamWriter sw)
         {
             for (int i = 0; i < VariableDefinitions.Count; i++)
             {
@@ -748,12 +555,12 @@ namespace PoW_Tool_SheetUtilities.Handler
             sw.Write('\n');
         }
 
-        public void AppendToCSV(StreamWriter sw, AssetEntry thisEntry, SheetCellWithColor[] rowRaw, ref List<Color> acceptableColors)
+        public void AppendToCSV(StreamWriter sw, SheetCellWithColor[] rowRaw, List<Color> acceptableColors)
         {
 	        int columnIndex = 0;
 	        for (int i = 0; i < VariableDefinitions.Count; i++)
 	        {
-                if (Variables[i].IsTranslated(rowRaw, ref columnIndex, ref acceptableColors))
+                if (Variables[i].IsTranslated(rowRaw, ref columnIndex, acceptableColors))
                 {
 			        if (VariableDefinitions[i].VariableType == AssetVariableType.Translate && !VariableDefinitions[i].IsScriptField_FilterNoText)
 			        {
@@ -766,22 +573,22 @@ namespace PoW_Tool_SheetUtilities.Handler
 	        }
         }
 
-        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, ref List<TranslationStatEntry> stats)
+        public void CalculateTranslationStats(SheetCellWithColor[] rowRaw, List<TranslationStatEntry> stats)
         {
             int columnIndex = 0;
             for (int i = 0; i < Variables.Length; i++)
             {
-                Variables[i].CalculateTranslationStats(rowRaw, ref columnIndex, ref stats);
+                Variables[i].CalculateTranslationStats(rowRaw, ref columnIndex, stats);
             }
         }
 
-        public bool IsFullyTranslated(SheetCellWithColor[] rowRaw, ref List<Color> acceptableColors)
+        public bool IsFullyTranslated(SheetCellWithColor[] rowRaw, List<Color> acceptableColors)
         {
 	        int columnIndex = 0;
 	        bool hasATranslatedLine = false;
 	        for (int i = 0; i < Variables.Length; i++)
 	        {
-		        if (!Variables[i].IsTranslated(rowRaw, ref columnIndex, ref acceptableColors))
+		        if (!Variables[i].IsTranslated(rowRaw, ref columnIndex, acceptableColors))
 		        {
 			        return false;
 		        }
@@ -802,7 +609,7 @@ namespace PoW_Tool_SheetUtilities.Handler
         }
     }
 
-    public class AssetHandler : IFileHandler
+    public class AssetHandler
     {
         public List<AssetVariableDefinition> VariableDefinitions = new List<AssetVariableDefinition>();
         public string SheetId;
@@ -846,9 +653,7 @@ namespace PoW_Tool_SheetUtilities.Handler
             string outFilePath = outRootPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + OutputExtension;
             Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
 
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
+            IList<IList<object>> values = FetchSheetValues();
 
             //Clearing Asset File
             string outDirectory = Path.GetDirectoryName(outFilePath);
@@ -856,34 +661,33 @@ namespace PoW_Tool_SheetUtilities.Handler
             {
                 Directory.CreateDirectory(outDirectory);
             }
-            //Resetting file
-            File.WriteAllText(outFilePath, "");
 
             //Getting all Sheet entries and dumping them into output text asset in right format
             Console.WriteLine("Extracting to " + FilePathWithoutExtension + OutputExtension);
-            StreamWriter sw = File.AppendText(outFilePath);
-
-            if (values != null && values.Count > 0)
+            using (StreamWriter sw = File.CreateText(outFilePath))
             {
-                foreach (var row in values)
+                if (values != null && values.Count > 0)
                 {
-                    AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
-                    thisEntry.PopulateBySheetRow(row);
-                    thisEntry.AppendToFile(sw, thisEntry);
+                    foreach (var row in values)
+                    {
+                        AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
+                        thisEntry.PopulateBySheetRow(row);
+                        thisEntry.AppendToFile(sw);
+                    }
                 }
-            }
 
-            sw.Close();
+            }
         }
 
-        public virtual void ExportTranslatedLinesToCSV(string outPath, ref List<Color> acceptableColors)
+        /// <summary>Whether ExportTranslatedLinesToCSV can export this asset.</summary>
+        public virtual bool SupportsCsvExport => true;
+
+        public virtual void ExportTranslatedLinesToCSV(string outPath, List<Color> acceptableColors)
         {
 	        string outFilePath = outPath + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".csv";
 	        Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
 
-	        SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-	        ValueRange response = request.Execute();
-	        List<IList<object>> values = (List<IList<object>>)response.Values;
+	        IList<IList<object>> values = FetchSheetValues();
 
 	        SpreadsheetsResource.GetRequest request2 = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Get(SheetId);
 	        request2.Ranges = SheetRange;
@@ -897,52 +701,50 @@ namespace PoW_Tool_SheetUtilities.Handler
 	        {
 		        Directory.CreateDirectory(outDirectory);
 	        }
-	        //Resetting file
-	        File.WriteAllText(outFilePath, "");
 
 	        //Getting all Sheet entries and dumping them into output text asset in right format
 	        Console.WriteLine("Extracting to " + FilePathWithoutExtension  + ".csv");
-	        StreamWriter sw = File.AppendText(outFilePath);
-
-
-            //Write header
-
-            sw.Write("Translated");
-            sw.Write('\t');
-            sw.Write("Original");
-            
-            sw.Write('\n');
-
-            if (values != null && values.Count > 0)
+	        using (StreamWriter sw = File.CreateText(outFilePath))
 	        {
-		        for (int gridI = 0; gridI < grid.Count; gridI++)
-		        {
-                    var gridData = grid[gridI];
-			        //For each row
-			        for (int rowI = 0; rowI < values.Count; rowI++)
-			        {
-                        var row = gridData.RowData[rowI];
+                //Write header
+
+                sw.Write("Translated");
+                sw.Write('\t');
+                sw.Write("Original");
+            
+                sw.Write('\n');
+
+                if (values != null && values.Count > 0)
+    	        {
+    		        for (int gridI = 0; gridI < grid.Count; gridI++)
+    		        {
+                        var gridData = grid[gridI];
+    			        //For each row
+    			        for (int rowI = 0; rowI < values.Count; rowI++)
+    			        {
+                            var row = gridData.RowData[rowI];
 				        
 
-				        SheetCellWithColor[] rowRaw = new SheetCellWithColor[row.Values.Count];
-				        for (int i = 0; i < row.Values.Count; i++)
-				        {
-					        rowRaw[i] = new SheetCellWithColor(row.Values[i]);
-				        }
+    				        SheetCellWithColor[] rowRaw = new SheetCellWithColor[row.Values.Count];
+    				        for (int i = 0; i < row.Values.Count; i++)
+    				        {
+    					        rowRaw[i] = new SheetCellWithColor(row.Values[i]);
+    				        }
 
 
-                        var rowValues = values[rowI];
-                        AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
-                        thisEntry.PopulateBySheetRow(rowValues);
-                        thisEntry.AppendToCSV(sw, thisEntry, rowRaw, ref acceptableColors);
-			        }
-		        }
+                            var rowValues = values[rowI];
+                            AssetEntry thisEntry = new AssetEntry(VariableDefinitions);
+                            thisEntry.PopulateBySheetRow(rowValues);
+                            thisEntry.AppendToCSV(sw, rowRaw, acceptableColors);
+    			        }
+    		        }
+    	        }
+
 	        }
-
-	        sw.Close();
         }
 
-        public void HandleUpdateRequests(ref List<Request> updateRequests)
+        //Sends the queued requests as one Sheets batch update and empties the list
+        public void SendUpdateRequests(List<Request> updateRequests)
         {
             if (updateRequests.Count > 0)
             {
@@ -956,104 +758,183 @@ namespace PoW_Tool_SheetUtilities.Handler
             }
         }
 
+        //The rows of SheetRange, or an empty list when the sheet has none (the API returns null then)
+        protected IList<IList<object>> FetchSheetValues()
+        {
+            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
+            return request.Execute().Values ?? new List<IList<object>>();
+        }
+
+        //Reads the sheet into entries keyed by keyOf(row) and records their translations as known translations.
+        //Entry.Row is the 1 based index below the header row.
+        protected Dictionary<string, TEntry> LoadSheetEntries<TEntry>(Func<TEntry> createEntry, Func<IList<object>, string> keyOf) where TEntry : AssetEntry
+        {
+            Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
+
+            Dictionary<string, TEntry> entries = new Dictionary<string, TEntry>();
+            int sheetRow = 1;
+            foreach (IList<object> row in FetchSheetValues())
+            {
+                TEntry entry = createEntry();
+                entry.PopulateBySheetRow(row);
+                entry.Row = sheetRow++;
+
+                string key = keyOf(row);
+                if (entries.ContainsKey(key))
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("Detected multiple entries with key " + key + " in row " + (entry.Row + 1) + "! Using last one...");
+                    Console.ForegroundColor = ConsoleColor.White;
+                }
+                entries[key] = entry;
+                entry.PopulateKnownTranslations();
+            }
+
+            return entries;
+        }
+
+        //Feeds every game row into its sheet entry (creating new entries for new keys) and sends the resulting sheet
+        //updates in batches of batchSize. Machine translates new texts on the way.
+        protected void SendEntryUpdates<TEntry>(Dictionary<string, TEntry> entries, IEnumerable<(string Key, Action<TEntry> Populate)> gameRows, Func<TEntry> createEntry, int batchSize) where TEntry : AssetEntry
+        {
+            ITranslationSource translations = MachineTranslator.TranslationManager.GetInstance();
+            List<Request> updateRequests = new List<Request>();
+            foreach (var gameRow in gameRows)
+            {
+                if (!entries.TryGetValue(gameRow.Key, out TEntry entry))
+                {
+                    entry = createEntry();
+                    entries[gameRow.Key] = entry;
+                }
+
+                gameRow.Populate(entry);
+                updateRequests.AddRange(entry.TranslateAndBuildUpdateRequests(translations));
+
+                if (updateRequests.Count >= batchSize)
+                {
+                    SendUpdateRequests(updateRequests);
+                }
+            }
+
+            SendUpdateRequests(updateRequests);
+        }
+
+        protected static void ReportUnreferencedEntries<TEntry>(Dictionary<string, TEntry> entries) where TEntry : AssetEntry
+        {
+            foreach (var pair in entries)
+            {
+                if (!pair.Value.FoundInGameData)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("Unreferenced Entry " + pair.Key + " in Row " + (pair.Value.Row + 1));
+                    Console.ForegroundColor = ConsoleColor.White;
+                }
+            }
+        }
+
         public virtual void UpdateSheetFromGameFile(string inputFolder)
         {
             string gameFilePath = inputFolder + Path.DirectorySeparatorChar + FilePathWithoutExtension + ".bytes";
-            //Getting all current entries
-            Dictionary<string, AssetEntry> entries = new Dictionary<string, AssetEntry>();
+            Dictionary<string, AssetEntry> entries = LoadSheetEntries(() => new AssetEntry(VariableDefinitions), row => AssetVariable.CellAt(row, 0));
 
-            Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
-
-            SpreadsheetsResource.ValuesResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Values.Get(SheetId, SheetRange);
-            ValueRange response = request.Execute();
-            List<IList<object>> values = (List<IList<object>>)response.Values;
-
-            int rowC = 1;
-            if (values != null && values.Count > 0)
-            {
-                foreach (var row in values)
-                {
-                    AssetEntry ae = new AssetEntry(VariableDefinitions);
-                    ae.PopulateBySheetRow(row);
-                    ae.Row = rowC;
-                    string index = (string)row[0];
-                    if (entries.ContainsKey(index))
-                    {
-                        Console.ForegroundColor = ConsoleColor.Red;
-                        Console.WriteLine("Detected multiple entries with key " + index + "! Using last one...");
-                        Console.ForegroundColor = ConsoleColor.White;
-                    }
-                    entries[index] = ae;
-                    ae.PopulateKnownTranslations();
-                    rowC++;
-                }
-            }
-
-            var updateRequests = new List<Request>();
             Console.WriteLine("Comparing with games version and calculating updates...");
-            //Parse every line in the game asset file
-            System.IO.StreamReader reader = new System.IO.StreamReader(gameFilePath);
             string[] lines = File.ReadAllLines(gameFilePath);
-
-            //Testing row count
             if (lines.Length > 0)
             {
-                string line = lines[0];
-                string[] data = line.Split('\t');
-                if (data.Length != VariableDefinitions.Count)
+                int columns = lines[0].Split('\t').Length;
+                if (columns != VariableDefinitions.Count)
                 {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("CRITICAL: " + AssetName + " changed format!");
-                    Console.ForegroundColor = ConsoleColor.White;
-                }
-            }
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string line = lines[i];
-                Console.Title = "[" + AssetName + "] Processing " + i + "/" + lines.Length;
-                //Splitting
-                string[] data = line.Split('\t');
-                AssetEntry entry;
-                if (entries.ContainsKey(data[0]))
-                {
-                    //Compare and update
-                    entry = entries[data[0]];
-                }
-                else
-                {
-                    //New entry
-                    entry = new AssetEntry(VariableDefinitions);
-                    entries[data[0]] = entry;
-                }
-
-                entry.PopulateByGameAssetRow(data);
-                List<Request> updateReqs = entry.GetUpdateRequests();
-                foreach (Request req in updateReqs)
-                {
-                    updateRequests.Add(req);
-                }
-
-                if (updateRequests.Count >= 200)
-                {
-                    HandleUpdateRequests(ref updateRequests);
+                    //Comparing anyway would write values into the wrong columns of the sheet
+                    throw new InvalidDataException(AssetName + " changed format: the game file has " + columns + " columns, the sheet definition " + VariableDefinitions.Count);
                 }
             }
 
-            HandleUpdateRequests(ref updateRequests);
-
-            foreach (var aeE in entries)
-            {
-                AssetEntry ae = aeE.Value;
-                if (!ae.FoundInGameData)
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("Unreferenced Entry " + aeE.Key + " in Row " + (ae.Row + 1));
-                    Console.ForegroundColor = ConsoleColor.White;
-                }
-            }
+            SendEntryUpdates(entries, GameFileRows(lines), () => new AssetEntry(VariableDefinitions), 200);
+            ReportUnreferencedEntries(entries);
 
             Console.WriteLine("Done!");
             Console.WriteLine("");
+        }
+
+        //One row per tab separated line of the game asset file, keyed by its first column
+        private IEnumerable<(string Key, Action<AssetEntry> Populate)> GameFileRows(string[] lines)
+        {
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Console.Title = "[" + AssetName + "] Processing " + i + "/" + lines.Length;
+                string[] data = lines[i].Split('\t');
+                yield return (data[0], entry => entry.PopulateByGameAssetRow(data));
+            }
+        }
+
+        //The sheet rows as text patches (original -> translation), longest original first so a patch never
+        //replaces part of a longer text that has its own patch
+        protected List<AssetEntry> LoadPatches()
+        {
+            Console.WriteLine("Getting " + AssetName + " Spreadsheet content");
+
+            List<AssetEntry> patches = new List<AssetEntry>();
+            foreach (IList<object> row in FetchSheetValues())
+            {
+                AssetEntry patch = new AssetEntry(VariableDefinitions);
+                patch.PopulateBySheetRow(row);
+
+                //An empty original cannot be searched for, an empty translation would delete the text
+                if (!string.IsNullOrEmpty(patch.Variables[0].OriginalValue) && !string.IsNullOrEmpty(patch.Variables[0].Translation))
+                {
+                    patches.Add(patch);
+                }
+            }
+
+            patches.Sort((a, b) => b.Variables[0].OriginalValue.Length.CompareTo(a.Variables[0].OriginalValue.Length));
+            return patches;
+        }
+
+        protected static string ApplyPatches(string text, List<AssetEntry> patches)
+        {
+            foreach (AssetEntry patch in patches)
+            {
+                text = text.Replace(patch.Variables[0].OriginalValue, patch.Variables[0].Translation);
+            }
+            return text;
+        }
+
+        //Patches every *.bytes file of inputFolder into outputFolder as .json. A file whose patched JSON is invalid
+        //is not written (the game then keeps the original); the paths of those are returned.
+        protected List<string> PatchJsonFiles(string inputFolder, string outputFolder, List<AssetEntry> patches)
+        {
+            Directory.CreateDirectory(outputFolder);
+            Console.WriteLine("Patching " + AssetName + " files from " + inputFolder + " into " + outputFolder);
+
+            List<string> invalidFiles = new List<string>();
+            string[] files = Directory.GetFiles(inputFolder, "*.bytes");
+            for (int i = 0; i < files.Length; i++)
+            {
+                Console.Title = "[" + AssetName + "] Processing " + i + "/" + files.Length + " => " + files[i];
+                string data = ApplyPatches(File.ReadAllText(files[i]), patches);
+                string outFilePath = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(files[i]) + ".json");
+
+                if (!IsValidJson(data))
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("Invalid export JSON, not written: " + outFilePath);
+                    Console.ForegroundColor = ConsoleColor.White;
+                    invalidFiles.Add(outFilePath);
+                    continue;
+                }
+
+                File.WriteAllText(outFilePath, data);
+            }
+
+            return invalidFiles;
+        }
+
+        protected void ThrowIfAnyInvalid(List<string> invalidFiles)
+        {
+            if (invalidFiles.Count > 0)
+            {
+                throw new InvalidDataException(invalidFiles.Count + " " + AssetName + " file(s) were not exported because the patched JSON is invalid: " + string.Join(", ", invalidFiles));
+            }
         }
 
         //Sheet row (1 based, as displayed in the UI) of the last row that has content in column A
@@ -1066,7 +947,7 @@ namespace PoW_Tool_SheetUtilities.Handler
         }
 
         //Counts one grid response into the stats. Rows the API returns without any cell data are skipped.
-        protected void AccumulateTranslationStats(IList<GridData> grid, ref List<TranslationStatEntry> stats)
+        protected void AccumulateTranslationStats(IList<GridData> grid, List<TranslationStatEntry> stats)
         {
             AssetEntry tmpEntry = new AssetEntry(VariableDefinitions);
             foreach (GridData gridData in grid)
@@ -1090,19 +971,19 @@ namespace PoW_Tool_SheetUtilities.Handler
                         rowRaw[i] = new SheetCellWithColor(row.Values[i]);
                     }
 
-                    tmpEntry.CalculateTranslationStats(rowRaw, ref stats);
+                    tmpEntry.CalculateTranslationStats(rowRaw, stats);
                 }
             }
         }
 
-        public virtual void GetTranslationStats(ref List<TranslationStatEntry> stats)
+        public virtual void GetTranslationStats(List<TranslationStatEntry> stats)
         {
             Console.WriteLine("Calculating Translation Statistic for " + AssetName);
             SpreadsheetsResource.GetRequest request = GoogleSheetConnector.GetInstance().Service.Spreadsheets.Get(SheetId);
             request.Ranges = SheetRange;
             request.IncludeGridData = true;
             Spreadsheet sheet = request.Execute();
-            AccumulateTranslationStats(sheet.Sheets[0].Data, ref stats);
+            AccumulateTranslationStats(sheet.Sheets[0].Data, stats);
         }
     }
 }

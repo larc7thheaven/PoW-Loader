@@ -32,13 +32,6 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
             _Useable = true;
         }
 
-        private List<TranslationRequest> _Requests = new List<TranslationRequest>();
-
-        public void AddTranslationRequest(ref TranslationRequest request)
-        {
-            _Requests.Add(request);
-        }
-
         private static readonly Regex cjkCharRegex = new Regex(@"\p{IsCJKUnifiedIdeographs}");
 
         public static bool IsChinese(char c)
@@ -46,44 +39,36 @@ namespace PoW_Tool_SheetUtilities.MachineTranslator
             return cjkCharRegex.IsMatch(c.ToString());
         }
 
-        public async Task ForceTranslate()
+        public string Translate(TranslationRequest req)
         {
-            foreach (var req in _Requests)
+            if (req.Text.Length == 0)
             {
-                if (req.Text.Length == 0)
-                {
-                    req.TranslatedText = "";
-                    continue;
-                }
-
-                //If the text contains no chinese characters, we just return the text itself
-                if (!req.Standardized.Any(z => IsChinese(z)))
-                {
-                    req.TranslatedText = req.Standardized;
-                    continue;
-                }
-
-                string inpText = req.Standardized;
-                inpText = inpText.Replace("⋯", "...");
-                inpText = inpText.Replace("。", "");
-
-                var currentTime = DateTime.Now;
-                var msPassed = (currentTime - _LastTranslatedTime).Milliseconds;
-                if (msPassed < _kMSBetweenTranslations)
-                {
-                    Thread.Sleep(_kMSBetweenTranslations - msPassed);
-                }
-
-                req.TranslatedText = (await _Translator.TranslateTextAsync(
-                        req.Standardized,
-                        LanguageCode.Chinese,
-                        LanguageCode.EnglishAmerican,
-                        new TextTranslateOptions { PreserveFormatting = true }
-                    )
-                ).Text;
-                _LastTranslatedTime = DateTime.Now;
+                req.TranslatedText = "";
+                return req.TranslatedText;
             }
-            _Requests.Clear();
+
+            //If the text contains no chinese characters, we just return the text itself
+            if (!req.Standardized.Any(z => IsChinese(z)))
+            {
+                req.TranslatedText = req.Standardized;
+                return req.TranslatedText;
+            }
+
+            //Rate limiting: keep at least _kMSBetweenTranslations between two API calls
+            var msPassed = (DateTime.Now - _LastTranslatedTime).TotalMilliseconds;
+            if (msPassed < _kMSBetweenTranslations)
+            {
+                Thread.Sleep(_kMSBetweenTranslations - (int)msPassed);
+            }
+
+            req.TranslatedText = _Translator.TranslateTextAsync(
+                    req.Standardized,
+                    LanguageCode.Chinese,
+                    LanguageCode.EnglishAmerican,
+                    new TextTranslateOptions { PreserveFormatting = true }
+                ).GetAwaiter().GetResult().Text;
+            _LastTranslatedTime = DateTime.Now;
+            return req.TranslatedText;
         }
 
         public bool IsUseable()
