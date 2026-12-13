@@ -394,8 +394,8 @@ namespace EnglishPatch.Hooks
             rect.anchoredPosition += new Vector2(local.x, local.y);
         }
 
-        //World box of the drawn letters
-        private static Rect? Ink(Text text)
+        //World box of the drawn letters (also used by PlateCenter)
+        internal static Rect? Ink(Text text)
         {
             RectTransform rect = text.rectTransform;
             _Generator.Populate(text.text, TextUtil.Measuring(text, rect.rect.size));
